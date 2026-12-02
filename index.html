@@ -401,6 +401,35 @@
     }
     /* el panel de links usa el mismo fondo que el tablero */
     .links-zone { background: transparent; padding: 0 0 16px; }
+
+    /* dos sectores (izquierda / derecha) con línea divisoria sutil */
+    .links-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: stretch;
+      min-height: 160px;
+    }
+    .links-col { min-width: 0; padding-right: 18px; }
+    .links-col + .links-col {
+      padding-right: 0;
+      padding-left: 18px;
+      border-left: 1px solid var(--zone-line);
+    }
+    .links-col .links-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    .links-col .links-grid.view-list { grid-template-columns: 1fr; }
+    .links-col-empty { font-size: 11px; font-style: italic; color: var(--dim); padding: 8px 2px; }
+    .links-col-empty strong { font-style: normal; }
+    @media (max-width: 760px) {
+      .links-cols { grid-template-columns: minmax(0, 1fr); }
+      .links-col { padding-right: 0; }
+      .links-col + .links-col { padding-left: 0; padding-top: 14px; margin-top: 14px; border-left: 0; border-top: 1px solid var(--zone-line); }
+    }
+
+    /* selector de sector en la ventana de link */
+    .side-row { display: flex; gap: 16px; margin-top: 2px; }
+    .side-opt { display: flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; color: var(--text); }
+    .field .side-opt input { width: auto; min-height: 0; accent-color: var(--orange); margin: 0; }
+    .side-opt { white-space: nowrap; }
     .link-card {
       background: transparent;
       border: 1px solid var(--zone-line);
@@ -629,14 +658,26 @@
           <button class="btn-add-link" onclick="openModal()">+ Agregar link</button>
         </div>
       </div>
-      <div class="links-grid" id="links-grid">
-        <!-- Generado por JS -->
+      <!-- dos sectores: el usuario elige izquierda o derecha para cada link -->
+      <div class="links-cols">
+        <div class="links-col">
+          <div class="links-grid" id="links-grid-left"><!-- Generado por JS --></div>
+        </div>
+        <div class="links-col">
+          <div class="links-grid" id="links-grid-right"><!-- Generado por JS --></div>
+        </div>
       </div>
     </section>
 
-    <!-- SECTION: SETTINGS -->
-    <section class="zone settings-panel" id="settings-panel">
-      <div class="col-h"><h2>Cambiar credenciales de acceso</h2></div>
+  </main>
+
+  <!-- VENTANA: CAMBIAR CREDENCIALES (se abre desde la barra inferior) -->
+  <div class="modal-overlay" id="creds-modal" onclick="if (event.target === this) closeCredsModal()">
+    <div class="modal settings-panel" id="settings-panel">
+      <div class="modal-header">
+        <h3>Cambiar credenciales de acceso</h3>
+        <button class="modal-close" onclick="closeCredsModal()">✕</button>
+      </div>
       <div class="settings-notice">
         Las credenciales se guardan localmente en este navegador. Si borrás los datos del sitio, se restablecen los valores por defecto (<strong>admin / 123456</strong>).
       </div>
@@ -657,9 +698,8 @@
       <div id="settings-error" style="font-size:11px;font-weight:bold;color:var(--danger);margin-bottom:6px;display:none;"></div>
       <button class="btn-secondary" onclick="saveCredentials()">Guardar cambios</button>
       <p class="settings-success" id="settings-success">✔ Credenciales actualizadas correctamente.</p>
-    </section>
-
-  </main>
+    </div>
+  </div>
 
   <!-- BARRA NEGRA INFERIOR (GDM) -->
   <div class="gdm-bar fixed">
@@ -667,7 +707,7 @@
       <button onclick="openModal()" title="Agregar link"><i>🔗</i><em><u>L</u>inks</em></button>
       <button onclick="exportLinks()" title="Exportar links"><i>⬇</i><em><u>E</u>xportar</em></button>
       <button onclick="document.getElementById('import-file-input').click()" title="Importar links"><i>⬆</i><em><u>I</u>mportar</em></button>
-      <button onclick="document.getElementById('settings-panel').scrollIntoView({behavior:'smooth'})" title="Configuración"><i>⚙️</i><em><u>C</u>onfiguración</em></button>
+      <button onclick="openCredsModal()" title="Cambiar credenciales de acceso"><i>🔑</i><em><u>C</u>redenciales</em></button>
       <button onclick="toggleTheme()" title="Cambiar tema"><i id="theme-icon">🌙</i><em id="theme-label">Modo oscuro</em></button>
       <button onclick="doLogout()" title="Cerrar sesión"><i>⏻</i><em><u>S</u>alir</em></button>
     </div>
@@ -804,8 +844,9 @@
   }
   function applyLinksView() {
     const view = getLinksView();
-    const grid = document.getElementById("links-grid");
-    grid.classList.toggle("view-list", view === "list");
+    document.querySelectorAll(".links-cols .links-grid").forEach(grid => {
+      grid.classList.toggle("view-list", view === "list");
+    });
     document.getElementById("links-view-grid-btn").classList.toggle("active", view === "grid");
     document.getElementById("links-view-list-btn").classList.toggle("active", view === "list");
   }
@@ -836,7 +877,23 @@
     }
   }
 
+  /* ─── VENTANA DE CREDENCIALES ─── */
+  function openCredsModal() {
+    document.getElementById("settings-error").style.display = "none";
+    document.getElementById("settings-success").style.display = "none";
+    document.getElementById("creds-modal").classList.add("open");
+    setTimeout(() => document.getElementById("new-user").focus(), 50);
+  }
+  function closeCredsModal() {
+    document.getElementById("creds-modal").classList.remove("open");
+    document.getElementById("new-user").value = "";
+    document.getElementById("new-pass").value = "";
+    document.getElementById("confirm-pass").value = "";
+  }
+
   function doLogout() {
+    closeCredsModal();
+    closeModal();
     document.getElementById("login-screen").style.display = "flex";
     document.getElementById("app").style.display = "none";
     document.getElementById("login-user").value = "";
@@ -930,17 +987,33 @@
     localStorage.setItem("adb_links", JSON.stringify(linksData));
   }
 
+  /* sector de cada link: "left" (izquierda, por defecto) o "right" (derecha) */
+  function linkSide(l) {
+    return l.side === "right" ? "right" : "left";
+  }
+
   function renderLinks() {
-    const grid = document.getElementById("links-grid");
-    if (!linksData.length) {
-      grid.innerHTML = `
+    const empty = !linksData.length;
+    renderLinkColumn("left", empty);
+    renderLinkColumn("right", empty);
+  }
+
+  function renderLinkColumn(side, allEmpty) {
+    const grid = document.getElementById(side === "right" ? "links-grid-right" : "links-grid-left");
+    const items = linksData.filter(l => linkSide(l) === side);
+    if (allEmpty) {
+      grid.innerHTML = side === "left" ? `
         <div class="links-empty">
           <div class="links-empty-icon">🔗</div>
           <div class="links-empty-text">Todavía no hay links guardados.<br>Hacé clic en <strong>+ Agregar link</strong> para comenzar.</div>
-        </div>`;
+        </div>` : "";
       return;
     }
-    grid.innerHTML = linksData.map((l, idx) => {
+    if (!items.length) {
+      grid.innerHTML = `<div class="links-col-empty">Sin links en este sector. Al agregar o editar un link elegí <strong>${side === "right" ? "Derecha" : "Izquierda"}</strong>.</div>`;
+      return;
+    }
+    grid.innerHTML = items.map((l, idx) => {
       const safeTitle = escHtml(l.title);
       const safeUrl   = escHtml(l.url);
       return `
@@ -958,8 +1031,9 @@
           <div class="link-card-controls">
             <div class="order-ctrls">
               <button class="order-btn" onclick="moveLink('${l.id}','up')" ${idx === 0 ? "disabled" : ""} title="Mover arriba">▲</button>
-              <button class="order-btn" onclick="moveLink('${l.id}','down')" ${idx === linksData.length - 1 ? "disabled" : ""} title="Mover abajo">▼</button>
+              <button class="order-btn" onclick="moveLink('${l.id}','down')" ${idx === items.length - 1 ? "disabled" : ""} title="Mover abajo">▼</button>
             </div>
+            <button class="link-ctrl-btn" onclick="switchLinkSide('${l.id}')" title="${side === "right" ? "Pasar a la izquierda" : "Pasar a la derecha"}">${side === "right" ? "◀" : "▶"}</button>
             <button class="link-ctrl-btn" onclick="editLink('${l.id}')" title="Editar">✏️</button>
             <button class="link-ctrl-btn del" onclick="deleteLink('${l.id}')" title="Eliminar">🗑️</button>
           </div>
@@ -968,11 +1042,28 @@
     }).join("");
   }
 
+  /* sube o baja un link dentro de su mismo sector */
   function moveLink(id, dir) {
+    const link = linksData.find(l => l.id === id);
+    if (!link) return;
+    const side = linkSide(link);
+    const positions = linksData.map((l, i) => linkSide(l) === side ? i : -1).filter(i => i > -1);
+    const p = positions.indexOf(linksData.indexOf(link));
+    const q = dir === "up" ? p - 1 : p + 1;
+    if (q < 0 || q >= positions.length) return;
+    const a = positions[p], b = positions[q];
+    [linksData[a], linksData[b]] = [linksData[b], linksData[a]];
+    saveLinksStorage();
+    renderLinks();
+  }
+
+  /* pasa un link al otro sector (queda al final de ese sector) */
+  function switchLinkSide(id) {
     const idx = linksData.findIndex(l => l.id === id);
-    const swapWith = dir === "up" ? idx - 1 : idx + 1;
-    if (idx < 0 || swapWith < 0 || swapWith >= linksData.length) return;
-    [linksData[idx], linksData[swapWith]] = [linksData[swapWith], linksData[idx]];
+    if (idx < 0) return;
+    const [link] = linksData.splice(idx, 1);
+    link.side = linkSide(link) === "right" ? "left" : "right";
+    linksData.push(link);
     saveLinksStorage();
     renderLinks();
   }
@@ -1036,6 +1127,8 @@
     document.getElementById("emoji-custom").value = "";
     document.getElementById("link-title").value = prefill ? prefill.title : "";
     document.getElementById("link-url").value   = prefill ? prefill.url   : "";
+    const side = prefill ? linkSide(prefill) : "left";
+    document.querySelectorAll('input[name="link-side"]').forEach(r => { r.checked = r.value === side; });
     document.getElementById("modal-error").style.display = "none";
     document.getElementById("emoji-grid").classList.remove("open");
 
@@ -1063,16 +1156,26 @@
     if (!title) { errEl.textContent = "El título es obligatorio."; errEl.style.display = "block"; return; }
     if (!url)   { errEl.textContent = "La URL es obligatoria.";   errEl.style.display = "block"; return; }
     if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    const sideEl = document.querySelector('input[name="link-side"]:checked');
+    const side = sideEl && sideEl.value === "right" ? "right" : "left";
 
     if (editingId) {
       const idx = linksData.findIndex(l => l.id === editingId);
       if (idx > -1) {
-        linksData[idx] = { ...linksData[idx], title, url, emoji: selectedEmoji, color: selectedColor };
+        const changedSide = linkSide(linksData[idx]) !== side;
+        const updated = { ...linksData[idx], title, url, side, emoji: selectedEmoji, color: selectedColor };
+        if (changedSide) {
+          // al cambiar de sector, queda al final del nuevo sector
+          linksData.splice(idx, 1);
+          linksData.push(updated);
+        } else {
+          linksData[idx] = updated;
+        }
       }
     } else {
       linksData.push({
         id: "lnk_" + Date.now(),
-        title, url,
+        title, url, side,
         emoji: selectedEmoji,
         color: selectedColor,
         createdAt: new Date().toISOString(),
@@ -1190,6 +1293,15 @@
     <div class="field">
       <label for="link-url">URL</label>
       <input type="url" id="link-url" placeholder="https://..." />
+    </div>
+
+    <!-- SECTOR -->
+    <div class="field">
+      <label>Ubicación en el panel</label>
+      <div class="side-row">
+        <label class="side-opt"><input type="radio" name="link-side" value="left" checked /> ◧ Izquierda</label>
+        <label class="side-opt"><input type="radio" name="link-side" value="right" /> ◨ Derecha</label>
+      </div>
     </div>
 
     <!-- COLOR -->
