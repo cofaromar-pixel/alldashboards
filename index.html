@@ -896,7 +896,7 @@
 
   /* ─── THEME ─── */
   function initTheme() {
-    const saved = localStorage.getItem("adb_theme_v2") || "light";
+    const saved = localStorage.getItem("adb_theme") || "light";
     document.documentElement.setAttribute("data-theme", saved);
     updateThemeBtn(saved);
   }
@@ -904,7 +904,7 @@
     const current = document.documentElement.getAttribute("data-theme");
     const next = current === "light" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("adb_theme_v2", next);
+    localStorage.setItem("adb_theme", next);
     updateThemeBtn(next);
   }
   function updateThemeBtn(theme) {
