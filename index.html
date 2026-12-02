@@ -6,14 +6,7 @@
   <title>alldashboards · Panel de Gestión</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&family=Courier+Prime:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <script>
-    /* aplica estilo (Ubuntu / Midnight Commander) y modo antes de pintar */
-    try {
-      document.documentElement.setAttribute("data-skin", localStorage.getItem("adb_skin") === "mc" ? "mc" : "gdm");
-      document.documentElement.setAttribute("data-theme", localStorage.getItem("adb_theme_v2") || "light");
-    } catch (e) {}
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&display=swap" rel="stylesheet" />
   <style>
     /* ═══════════════════════════════════════════════
        ESTÉTICA GDM · UBUNTU 2005 (fondo dorado)
@@ -559,396 +552,6 @@
       .settings-row { grid-template-columns: 1fr; }
       .col-h { flex-direction: column; align-items: flex-start; }
     }
-
-    /* elementos que solo existen en el estilo MC */
-    .mc-head, .mc-title, .mc-sub { display: none; }
-
-    /* ═══════════════════════════════════════════════
-       ESTILO MIDNIGHT COMMANDER (Linux)
-       claro = MC Blue Edition · oscuro = MC Black Edition
-       Copiado de dashboard_MidnightCommander.html
-    ═══════════════════════════════════════════════ */
-    html[data-skin="mc"] {
-      --mc-font: 'Courier Prime', 'Courier New', monospace;
-      --mc-display: 'VT323', monospace;
-      --mc-bg: #0000aa; --mc-s2: #000088; --mc-s3: #0000cc;
-      --mc-bd: #00aaaa; --mc-bd2: #00cccc;
-      --mc-y: #ffff55; --mc-c: #55ffff; --mc-g: #55ff55; --mc-r: #ff5555;
-      --mc-dim: #8888cc; --mc-dead: #5555aa;
-      --mc-hover-bg: #00aaaa; --mc-hover-txt: #000088;
-      --mc-status-main: #000088;
-      --mc-grid: rgba(0,0,0,0.05); --mc-login-grid: rgba(0,0,0,0.35);
-      --mc-head-line: #00aaaa;
-
-      /* tokens que usa el marcado / JS existente */
-      --text: #ffffff; --text-muted: var(--mc-dim); --dim: var(--mc-dim);
-      --border: var(--mc-bd); --surface: var(--mc-bg); --surface-alt: #000000;
-      --danger: var(--mc-r); --success: var(--mc-g);
-    }
-    html[data-skin="mc"][data-theme="dark"] {
-      --mc-bg: #000000; --mc-s2: #0a0a0a; --mc-s3: #141414;
-      --mc-dim: #888888; --mc-dead: #555555;
-      --mc-hover-txt: #000000; --mc-status-main: #000000;
-      --mc-grid: rgba(255,255,255,0.015); --mc-login-grid: rgba(0,255,255,0.05);
-      --mc-head-line: #ffffff;
-    }
-
-    html[data-skin="mc"] body {
-      background: var(--mc-bg);
-      background-image:
-        linear-gradient(var(--mc-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--mc-grid) 1px, transparent 1px);
-      background-size: 8px 8px;
-      background-attachment: scroll;
-      color: #ffffff;
-      font-family: var(--mc-font);
-      font-size: 13px;
-      font-weight: 700;
-      line-height: 1.5;
-    }
-    html[data-skin="mc"] button, html[data-skin="mc"] input { font-family: var(--mc-font); font-weight: 700; }
-
-    /* campos de texto */
-    html[data-skin="mc"] input[type=text], html[data-skin="mc"] input[type=password], html[data-skin="mc"] input[type=url] {
-      background: #000000;
-      border: 1px solid var(--mc-bd);
-      border-bottom: 2px solid var(--mc-y);
-      color: var(--mc-y);
-      caret-color: var(--mc-y);
-      padding: 6px 10px;
-      font-size: 12px;
-      letter-spacing: 0.05em;
-      outline: none;
-    }
-    html[data-skin="mc"] input:focus { border-bottom-color: #ffffff; background: #000033; outline: none; }
-    html[data-skin="mc"] input::placeholder { color: var(--mc-dead); }
-
-    /* botones: amarillo (acción) */
-    html[data-skin="mc"] .btn-primary, html[data-skin="mc"] .btn-secondary, html[data-skin="mc"] .btn-add-link,
-    html[data-skin="mc"] .btn-modal-save, html[data-skin="mc"] .link-open-btn, html[data-skin="mc"] .login-btn {
-      background: var(--mc-s2);
-      border: 1px solid var(--mc-y);
-      border-radius: 0;
-      box-shadow: none;
-      color: var(--mc-y);
-      font-family: var(--mc-font);
-      font-weight: 700;
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 5px 12px;
-      min-height: 0;
-    }
-    html[data-skin="mc"] .btn-primary:hover, html[data-skin="mc"] .btn-secondary:hover, html[data-skin="mc"] .btn-add-link:hover,
-    html[data-skin="mc"] .btn-modal-save:hover, html[data-skin="mc"] .link-open-btn:hover, html[data-skin="mc"] .login-btn:hover {
-      background: var(--mc-y);
-      border-color: var(--mc-y);
-      color: var(--mc-hover-txt);
-    }
-    /* botones: fantasma (secundarios) */
-    html[data-skin="mc"] .btn-links-secondary, html[data-skin="mc"] .btn-modal-cancel, html[data-skin="mc"] .view-toggle-btn,
-    html[data-skin="mc"] .order-btn, html[data-skin="mc"] .link-ctrl-btn {
-      background: var(--mc-s2);
-      border: 1px solid var(--mc-bd);
-      border-radius: 0;
-      box-shadow: none;
-      color: #ffffff;
-      font-family: var(--mc-font);
-      font-weight: 700;
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    html[data-skin="mc"] .btn-links-secondary:hover, html[data-skin="mc"] .btn-modal-cancel:hover, html[data-skin="mc"] .view-toggle-btn:hover,
-    html[data-skin="mc"] .order-btn:hover:not(:disabled), html[data-skin="mc"] .link-ctrl-btn:hover {
-      background: var(--mc-hover-bg);
-      border-color: var(--mc-bd2);
-      color: #000000;
-    }
-    html[data-skin="mc"] .view-toggle-btn.active { background: var(--mc-hover-bg); border-color: var(--mc-y); color: #000000; }
-    html[data-skin="mc"] .view-toggle-btn:last-child { border-left: 1px solid var(--mc-bd); }
-    html[data-skin="mc"] .link-ctrl-btn.del:hover { background: #aa0000; border-color: var(--mc-r); color: #ffffff; }
-
-    /* ── LOGIN ── */
-    html[data-skin="mc"] #login-screen {
-      background: var(--mc-bg);
-      background-image:
-        linear-gradient(var(--mc-login-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--mc-login-grid) 1px, transparent 1px);
-      background-size: 8px 8px;
-    }
-    html[data-skin="mc"] .gdm-logo { display: none; }
-    html[data-skin="mc"] .login-box {
-      width: 100%;
-      max-width: 480px;
-      padding: 0;
-      background: var(--mc-s2);
-      border: 2px solid var(--mc-bd);
-      box-shadow: 6px 6px 0 rgba(0,0,0,0.5);
-      color: #ffffff;
-    }
-    html[data-skin="mc"] .mc-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #c0c0c0;
-      color: #000080;
-      padding: 6px 12px;
-      font-size: 13px;
-      letter-spacing: 0.1em;
-      border-bottom: 2px solid var(--mc-bd);
-    }
-    html[data-skin="mc"] .mc-head .dots { display: flex; gap: 6px; }
-    html[data-skin="mc"] .mc-head .dot { width: 10px; height: 10px; background: #808080; border: 1px solid #ffffff; }
-    html[data-skin="mc"] .login-inner { padding: 22px 24px 18px; }
-    html[data-skin="mc"] .mc-title {
-      display: block;
-      font-size: 14px;
-      color: var(--mc-y);
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      text-align: center;
-      margin-bottom: 4px;
-    }
-    html[data-skin="mc"] .mc-sub {
-      display: block;
-      font-size: 10px;
-      color: var(--mc-c);
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      text-align: center;
-      margin-bottom: 20px;
-      padding-bottom: 14px;
-      border-bottom: 1px dashed var(--mc-bd);
-    }
-    html[data-skin="mc"] .login-field { gap: 4px; margin-bottom: 14px; }
-    html[data-skin="mc"] .login-field label {
-      font-size: 9px;
-      color: var(--mc-y);
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-    }
-    html[data-skin="mc"] .login-field input { padding: 8px 10px; font-size: 13px; }
-    html[data-skin="mc"] .login-actions { margin-top: 4px; }
-    html[data-skin="mc"] .login-btn { flex: 1; font-size: 12px; letter-spacing: 0.18em; padding: 10px 14px; }
-    html[data-skin="mc"] .login-btn::before { content: "▶ "; }
-    html[data-skin="mc"] .login-error {
-      background: #aa0000;
-      border: 1px solid var(--mc-r);
-      color: #ffffff;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 8px 10px;
-      margin: 0 0 14px;
-    }
-
-    /* ── BARRA INFERIOR = barra de estado / teclas F de MC ── */
-    html[data-skin="mc"] .gdm-bar {
-      height: 32px;
-      padding: 0;
-      gap: 0;
-      background: #00aaaa;
-      border-top: 2px solid #00cccc;
-      color: #000000;
-      font-family: var(--mc-font);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      counter-reset: fkey;
-    }
-    html[data-skin="mc"] .gdm-acts { gap: 0; height: 100%; }
-    html[data-skin="mc"] .gdm-acts span, html[data-skin="mc"] .gdm-acts button {
-      height: 100%;
-      padding: 0 12px 0 0;
-      gap: 0;
-      color: #000000;
-      font-size: 13px;
-      border-right: 1px solid var(--mc-s2);
-    }
-    html[data-skin="mc"] .gdm-acts span::before, html[data-skin="mc"] .gdm-acts button::before {
-      counter-increment: fkey;
-      content: counter(fkey);
-      align-self: stretch;
-      display: flex;
-      align-items: center;
-      padding: 0 5px;
-      margin-right: 6px;
-      background: #000000;
-      color: #ffffff;
-    }
-    html[data-skin="mc"] .gdm-acts span:hover, html[data-skin="mc"] .gdm-acts button:hover { background: var(--mc-y); color: #000088; }
-    html[data-skin="mc"] .gdm-acts button:hover em, html[data-skin="mc"] .gdm-acts span:hover em { text-decoration: none; }
-    html[data-skin="mc"] .gdm-acts i { display: none; }
-    html[data-skin="mc"] .gdm-clock { height: 100%; gap: 0; font-size: 13px; }
-    html[data-skin="mc"] .gdm-clock b {
-      height: 100%;
-      display: flex;
-      align-items: center;
-      margin: 0;
-      padding: 0 14px;
-      background: var(--mc-status-main);
-      color: #ffff55;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-    html[data-skin="mc"] .gdm-clock .js-clock { padding: 0 14px; color: #000088; letter-spacing: 0.08em; }
-
-    /* ── APP ── */
-    html[data-skin="mc"] .main-content { max-width: none; padding: 0 0 60px; }
-    html[data-skin="mc"] .top {
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px 16px;
-      margin: 0;
-      padding: 8px 16px;
-      background: #c0c0c0;
-      border-bottom: 2px solid var(--mc-head-line);
-    }
-    html[data-skin="mc"] .brand svg { display: none; }
-    html[data-skin="mc"] .brand-name {
-      font-family: var(--mc-font);
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      color: #000000;
-    }
-    html[data-skin="mc"] .brand-name::before { content: "mc · "; color: #000080; }
-    html[data-skin="mc"] #hdr-greeting {
-      font-style: normal;
-      font-size: 12px;
-      color: #000080;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    /* bloques */
-    html[data-skin="mc"] .zone {
-      background: var(--mc-bg);
-      margin: 0;
-      padding: 10px 12px 14px;
-      border-bottom: 1px solid var(--mc-bd);
-    }
-    html[data-skin="mc"] .settings-panel { max-width: none; }
-    html[data-skin="mc"] .settings-panel > * { max-width: 560px; }
-    html[data-skin="mc"] .settings-panel > .col-h { max-width: none; }
-    html[data-skin="mc"] .col-h {
-      margin-bottom: 10px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--mc-bd);
-    }
-    html[data-skin="mc"] .col-h h1, html[data-skin="mc"] .col-h h2 {
-      font-size: 12px;
-      color: var(--mc-y);
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-    }
-    html[data-skin="mc"] .col-h h1::before, html[data-skin="mc"] .col-h h2::before { content: "╔═ "; color: var(--mc-bd); font-size: 11px; }
-    html[data-skin="mc"] .col-h h1::after, html[data-skin="mc"] .col-h h2::after { content: " ═╗"; color: var(--mc-bd); font-size: 11px; }
-    html[data-skin="mc"] .col-h p { font-size: 10px; color: var(--mc-c); letter-spacing: 0.08em; }
-
-    /* links */
-    html[data-skin="mc"] .links-grid { gap: 3px; }
-    html[data-skin="mc"] .link-card {
-      background: var(--mc-s2);
-      border: 1px solid var(--mc-bd);
-      padding: 6px 8px 6px 12px;
-      gap: 6px;
-    }
-    html[data-skin="mc"] .link-card:hover { background: var(--mc-s3); border-color: var(--mc-bd2); }
-    html[data-skin="mc"] .link-card-title { color: #ffffff; font-size: 12px; }
-    html[data-skin="mc"] .link-card-title::before { content: "> "; color: var(--mc-y); }
-    html[data-skin="mc"] .link-card-url { color: var(--mc-c); font-size: 10px; font-weight: 400; }
-    html[data-skin="mc"] .link-emoji { font-size: 13px; }
-    html[data-skin="mc"] .links-grid.view-list { gap: 0; }
-    html[data-skin="mc"] .links-grid.view-list .link-card {
-      background: transparent;
-      border: 0;
-      border-bottom: 1px dashed var(--mc-bd);
-      padding: 3px 3px 3px 10px;
-    }
-    html[data-skin="mc"] .links-grid.view-list .link-card:hover { background: var(--mc-hover-bg); }
-    html[data-skin="mc"] .links-grid.view-list .link-card:hover .link-card-title,
-    html[data-skin="mc"] .links-grid.view-list .link-card:hover .link-card-title::before,
-    html[data-skin="mc"] .links-grid.view-list .link-card:hover .link-card-url { color: #000000; }
-    html[data-skin="mc"] .links-empty { color: var(--mc-dead); font-style: normal; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
-
-    /* credenciales */
-    html[data-skin="mc"] .field label { font-size: 9px; color: var(--mc-y); letter-spacing: 0.15em; text-transform: uppercase; }
-    html[data-skin="mc"] .settings-notice {
-      background: var(--mc-s2);
-      border-left: 2px solid var(--mc-bd);
-      color: #ffffff;
-      font-size: 11px;
-      line-height: 1.75;
-      padding: 8px 10px;
-    }
-    html[data-skin="mc"] .settings-notice strong { color: var(--mc-y); }
-    html[data-skin="mc"] .settings-success { color: var(--mc-g); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
-
-    /* ── DIÁLOGOS (caja roja de MC) ── */
-    html[data-skin="mc"] .modal-overlay { background: rgba(0,0,0,0.6); }
-    html[data-skin="mc"] .modal {
-      /* las variables usadas por estilos en línea del modal */
-      --surface-alt: #000088; --border: #ffffff; --text: #ffff55; --danger: #ffff55;
-      background: #aa0000;
-      border: 2px solid #ffffff;
-      border-radius: 0;
-      box-shadow: 4px 4px 0 #000000;
-      color: #ffffff;
-      padding: 16px;
-      max-width: 500px;
-    }
-    html[data-skin="mc"] .modal-header {
-      height: auto;
-      margin: 0 0 12px;
-      padding: 0 24px 6px;
-      background: none;
-      border-bottom: 1px solid #ffffff;
-      color: #ffff55;
-      text-shadow: none;
-    }
-    html[data-skin="mc"] .modal-header h3 { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; }
-    html[data-skin="mc"] .modal-close {
-      top: -2px;
-      right: 0;
-      width: 18px;
-      height: 18px;
-      background: #000088;
-      border: 1px solid #ffffff;
-      border-radius: 0;
-      color: #ffffff;
-    }
-    html[data-skin="mc"] .modal-close:hover { background: #ffffff; color: #000088; }
-    html[data-skin="mc"] .modal .field label, html[data-skin="mc"] .emoji-label { font-size: 9px; color: #ffff55; letter-spacing: 0.1em; text-transform: uppercase; }
-    html[data-skin="mc"] .modal input[type=text], html[data-skin="mc"] .modal input[type=url] {
-      background: #000088;
-      border: 1px solid #ffffff;
-      border-bottom: 2px solid #ffff55;
-      color: #ffff55;
-      font-size: 11px;
-      padding: 6px 8px;
-    }
-    html[data-skin="mc"] .modal input:focus { border-bottom-color: #ffffff; background: #000088; }
-    html[data-skin="mc"] .modal .emoji-row div[style] { color: #ffffff !important; }
-    html[data-skin="mc"] .emoji-preview, html[data-skin="mc"] .emoji-grid { background: #000088; border: 1px solid #ffffff; }
-    html[data-skin="mc"] .emoji-opt:hover { background: #00aaaa; }
-    html[data-skin="mc"] .color-dot { border-radius: 0; border: 1px solid #ffffff; box-shadow: none; }
-    html[data-skin="mc"] .color-dot.selected { outline: 2px solid #ffff55; }
-    html[data-skin="mc"] .modal-footer { border-top: 1px solid #ffffff; margin-top: 8px; padding-top: 10px; }
-    html[data-skin="mc"] .btn-modal-save { background: #000088; border-color: #ffff55; color: #ffff55; }
-    html[data-skin="mc"] .btn-modal-save:hover { background: #ffff55; color: #000088; }
-    html[data-skin="mc"] .btn-modal-cancel { background: #000088; border-color: #ffffff; color: #ffffff; }
-    html[data-skin="mc"] .btn-modal-cancel:hover { background: #ffffff; color: #000088; border-color: #ffffff; }
-
-    @media (max-width: 700px) {
-      html[data-skin="mc"] .brand-name { font-size: 18px; }
-      html[data-skin="mc"] .gdm-acts span, html[data-skin="mc"] .gdm-acts button { padding-right: 4px; }
-      html[data-skin="mc"] .gdm-clock .js-clock { display: none; }
-    }
   </style>
 </head>
 <body>
@@ -970,32 +573,23 @@
   <div class="gdm-center">
     <div class="gdm-logo"><svg aria-hidden="true"><use href="#emblem"/></svg><div class="login-logo">alldashboards</div></div>
     <div class="login-box">
-      <!-- solo visible en estilo Midnight Commander -->
-      <div class="mc-head">
-        <span>mc [alldashboards]:~</span>
-        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <div class="login-field">
+        <label for="login-user">Usuario:</label>
+        <input type="text" id="login-user" autocomplete="username" />
       </div>
-      <div class="login-inner">
-        <div class="mc-title">◈ Acceso restringido ◈</div>
-        <div class="mc-sub">// Sistema de autenticación //</div>
-        <div class="login-field">
-          <label for="login-user">Usuario:</label>
-          <input type="text" id="login-user" autocomplete="username" />
-        </div>
-        <div class="login-field">
-          <label for="login-pass">Contraseña:</label>
-          <input type="password" id="login-pass" autocomplete="current-password" />
-        </div>
-        <p class="login-error" id="login-error">Usuario o contraseña incorrectos.</p>
-        <div class="login-actions">
-          <button class="login-btn" onclick="doLogin()">Aceptar</button>
-        </div>
+      <div class="login-field">
+        <label for="login-pass">Contraseña:</label>
+        <input type="password" id="login-pass" autocomplete="current-password" />
+      </div>
+      <p class="login-error" id="login-error">Usuario o contraseña incorrectos.</p>
+      <div class="login-actions">
+        <button class="login-btn" onclick="doLogin()">Aceptar</button>
       </div>
     </div>
   </div>
   <div class="gdm-bar">
     <div class="gdm-acts">
-      <span onclick="toggleSkin()" title="Cambiar estilo"><i>🖥️</i><em class="skin-label">Estilo MC</em></span>
+      <span><i>🌐</i><em><u>I</u>dioma</em></span>
       <span><i>⚙️</i><em><u>S</u>esión</em></span>
       <span onclick="location.reload()"><i>🔄</i><em><u>R</u>einiciar</em></span>
       <span><i>⏻</i><em>Apa<u>g</u>ar</em></span>
@@ -1014,6 +608,23 @@
       <div class="brand"><svg aria-hidden="true"><use href="#emblem"/></svg><span class="brand-name">alldashboards</span></div>
       <div id="hdr-greeting">—</div>
     </div>
+
+    <!-- SECTION: DASHBOARDS -->
+    <section class="zone">
+      <div class="col-h">
+        <div>
+          <h1>Panel de Dashboards</h1>
+          <p>Seleccioná un dashboard para abrirlo en una nueva pestaña.</p>
+        </div>
+        <div class="view-toggle" id="dash-view-toggle">
+          <button class="view-toggle-btn" id="dash-view-grid-btn" onclick="setDashView('grid')" title="Vista en grilla">▦</button>
+          <button class="view-toggle-btn" id="dash-view-list-btn" onclick="setDashView('list')" title="Vista lineal">☰</button>
+        </div>
+      </div>
+      <div class="dashboard-grid" id="dashboard-grid">
+        <!-- Las tarjetas se generan con JS -->
+      </div>
+    </section>
 
     <!-- SECTION: PANEL DE LINKS -->
     <section class="zone">
@@ -1072,7 +683,6 @@
       <button onclick="exportLinks()" title="Exportar links"><i>⬇</i><em><u>E</u>xportar</em></button>
       <button onclick="document.getElementById('import-file-input').click()" title="Importar links"><i>⬆</i><em><u>I</u>mportar</em></button>
       <button onclick="document.getElementById('settings-panel').scrollIntoView({behavior:'smooth'})" title="Configuración"><i>⚙️</i><em><u>C</u>onfiguración</em></button>
-      <button onclick="toggleSkin()" title="Cambiar estilo (Ubuntu / Midnight Commander)"><i>🖥️</i><em class="skin-label">Estilo MC</em></button>
       <button onclick="toggleTheme()" title="Cambiar tema"><i id="theme-icon">🌙</i><em id="theme-label">Modo oscuro</em></button>
       <button onclick="doLogout()" title="Cerrar sesión"><i>⏻</i><em><u>S</u>alir</em></button>
     </div>
@@ -1233,6 +843,8 @@
     if (user === creds.user && pass === creds.pass) {
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("app").style.display = "block";
+      renderCards();
+      applyDashView();
       loadLinks();
       renderLinks();
       applyLinksView();
@@ -1558,23 +1170,6 @@
   tickClock();
   setInterval(tickClock, 30000);
 
-  /* ─── ESTILO: Ubuntu GDM (gdm) / Midnight Commander (mc) ─── */
-  function getSkin() {
-    return localStorage.getItem("adb_skin") === "mc" ? "mc" : "gdm";
-  }
-  function applySkin() {
-    const skin = getSkin();
-    document.documentElement.setAttribute("data-skin", skin);
-    document.querySelectorAll(".skin-label").forEach(el => {
-      el.textContent = skin === "mc" ? "Estilo Ubuntu" : "Estilo MC";
-    });
-  }
-  function toggleSkin() {
-    localStorage.setItem("adb_skin", getSkin() === "mc" ? "gdm" : "mc");
-    applySkin();
-  }
-
-  applySkin();
   initTheme();
 </script>
 <!-- ═══════════════ MODAL AGREGAR/EDITAR LINK ═══════════════ -->
