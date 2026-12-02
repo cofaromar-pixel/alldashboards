@@ -399,8 +399,10 @@
       .links-grid.view-list .link-card { flex-wrap: wrap; }
       .links-grid.view-list .link-card-footer { width: 100%; justify-content: space-between; }
     }
+    /* el panel de links usa el mismo fondo que el tablero */
+    .links-zone { background: transparent; padding: 0 0 16px; }
     .link-card {
-      background: var(--zone);
+      background: transparent;
       border: 1px solid var(--zone-line);
       padding: 10px 12px 10px 14px;
       display: flex;
@@ -609,25 +611,8 @@
       <div id="hdr-greeting">—</div>
     </div>
 
-    <!-- SECTION: DASHBOARDS -->
-    <section class="zone">
-      <div class="col-h">
-        <div>
-          <h1>Panel de Dashboards</h1>
-          <p>Seleccioná un dashboard para abrirlo en una nueva pestaña.</p>
-        </div>
-        <div class="view-toggle" id="dash-view-toggle">
-          <button class="view-toggle-btn" id="dash-view-grid-btn" onclick="setDashView('grid')" title="Vista en grilla">▦</button>
-          <button class="view-toggle-btn" id="dash-view-list-btn" onclick="setDashView('list')" title="Vista lineal">☰</button>
-        </div>
-      </div>
-      <div class="dashboard-grid" id="dashboard-grid">
-        <!-- Las tarjetas se generan con JS -->
-      </div>
-    </section>
-
     <!-- SECTION: PANEL DE LINKS -->
-    <section class="zone">
+    <section class="zone links-zone">
       <div class="col-h">
         <div>
           <h2>Panel de Links</h2>
@@ -843,8 +828,6 @@
     if (user === creds.user && pass === creds.pass) {
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("app").style.display = "block";
-      renderCards();
-      applyDashView();
       loadLinks();
       renderLinks();
       applyLinksView();
@@ -896,7 +879,7 @@
 
   /* ─── THEME ─── */
   function initTheme() {
-    const saved = localStorage.getItem("adb_theme") || "light";
+    const saved = localStorage.getItem("adb_theme_v2") || "light";
     document.documentElement.setAttribute("data-theme", saved);
     updateThemeBtn(saved);
   }
@@ -904,7 +887,7 @@
     const current = document.documentElement.getAttribute("data-theme");
     const next = current === "light" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("adb_theme", next);
+    localStorage.setItem("adb_theme_v2", next);
     updateThemeBtn(next);
   }
   function updateThemeBtn(theme) {
@@ -960,14 +943,12 @@
     grid.innerHTML = linksData.map((l, idx) => {
       const safeTitle = escHtml(l.title);
       const safeUrl   = escHtml(l.url);
-      const dispUrl   = l.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
       return `
       <div class="link-card" style="--lc-color:${l.color}">
         <div class="link-card-top">
           <span class="link-emoji">${l.emoji}</span>
           <div style="min-width:0">
             <div class="link-card-title">${safeTitle}</div>
-            <div class="link-card-url" title="${safeUrl}">${escHtml(dispUrl)}</div>
           </div>
         </div>
         <div class="link-card-footer">
