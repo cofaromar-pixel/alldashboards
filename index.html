@@ -609,23 +609,6 @@
       <div id="hdr-greeting">—</div>
     </div>
 
-    <!-- SECTION: DASHBOARDS -->
-    <section class="zone">
-      <div class="col-h">
-        <div>
-          <h1>Panel de Dashboards</h1>
-          <p>Seleccioná un dashboard para abrirlo en una nueva pestaña.</p>
-        </div>
-        <div class="view-toggle" id="dash-view-toggle">
-          <button class="view-toggle-btn" id="dash-view-grid-btn" onclick="setDashView('grid')" title="Vista en grilla">▦</button>
-          <button class="view-toggle-btn" id="dash-view-list-btn" onclick="setDashView('list')" title="Vista lineal">☰</button>
-        </div>
-      </div>
-      <div class="dashboard-grid" id="dashboard-grid">
-        <!-- Las tarjetas se generan con JS -->
-      </div>
-    </section>
-
     <!-- SECTION: PANEL DE LINKS -->
     <section class="zone">
       <div class="col-h">
@@ -843,8 +826,6 @@
     if (user === creds.user && pass === creds.pass) {
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("app").style.display = "block";
-      renderCards();
-      applyDashView();
       loadLinks();
       renderLinks();
       applyLinksView();
