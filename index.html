@@ -425,6 +425,54 @@
       .links-col + .links-col { padding-left: 0; padding-top: 14px; margin-top: 14px; border-left: 0; border-top: 1px solid var(--zone-line); }
     }
 
+    /* ═══════════ LINKS + TITULARES ═══════════ */
+    .main-content { max-width: 1560px; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 22px;
+      align-items: start;
+    }
+    .news-zone {
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 70px);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--zone-line);
+      padding-left: 18px;
+      min-width: 0;
+    }
+    .news-h { margin-bottom: 8px; }
+    .news-anmat { margin-bottom: 10px; }
+    .news-anmat-h {
+      font-size: 10px; font-weight: bold; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--red); border-bottom: 1px solid var(--zone-line); padding-bottom: 3px; margin-bottom: 2px;
+    }
+    .news-tabs { display: flex; gap: 0; margin-bottom: 6px; flex-wrap: wrap; }
+    .news-tab {
+      font-size: 10px; padding: 2px 7px; cursor: pointer; color: var(--text);
+      background: linear-gradient(var(--btn-1), var(--btn-2)); border: 1px solid var(--btn-line); border-left-width: 0;
+    }
+    .news-tab:first-child { border-left-width: 1px; border-radius: 3px 0 0 3px; }
+    .news-tab:last-child { border-radius: 0 3px 3px 0; }
+    .news-tab.active { background: linear-gradient(#e2752e, #c4561a); color: #fff; border-color: #9d4212; }
+    .news-list { list-style: none; overflow-y: auto; min-height: 0; flex: 1; padding-right: 4px; }
+    .news-item, .news-anmat .news-item { display: block; padding: 5px 4px; border-bottom: 1px solid var(--zone-line); color: var(--link); }
+    .news-item:hover { background: var(--zone-hover); }
+    .news-item:hover .news-t { color: var(--link-hover); text-decoration: underline; }
+    .news-t { font-size: 12px; line-height: 1.32; display: block; }
+    .news-m { font-size: 10px; color: var(--dim); margin-top: 2px; display: block; }
+    .news-m b { font-weight: bold; }
+    .news-anmat .news-item { border-left: 3px solid var(--red); padding-left: 7px; }
+    .news-anmat .news-t { font-weight: bold; }
+    .news-msg { font-size: 11px; font-style: italic; color: var(--dim); padding: 8px 2px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .news-zone { position: static; max-height: none; border-left: 0; padding-left: 0; border-top: 1px solid var(--zone-line); padding-top: 14px; }
+      .news-list { max-height: 70vh; }
+    }
+
     /* selector de sector en la ventana de link */
     .side-row { display: flex; gap: 16px; margin-top: 2px; }
     .side-opt { display: flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; color: var(--text); }
@@ -640,6 +688,7 @@
       <div id="hdr-greeting">—</div>
     </div>
 
+    <div class="layout">
     <!-- SECTION: PANEL DE LINKS -->
     <section class="zone links-zone">
       <div class="col-h">
@@ -668,6 +717,26 @@
         </div>
       </div>
     </section>
+
+    <!-- SECTION: TITULARES (ANMAT + diarios) -->
+    <aside class="news-zone" id="news-zone">
+      <div class="col-h news-h">
+        <div>
+          <h2>Titulares</h2>
+          <p id="news-updated">cargando…</p>
+        </div>
+        <button class="btn-links-secondary" onclick="loadNews(true)" title="Volver a cargar titulares">🔄</button>
+      </div>
+      <div class="news-anmat" id="news-anmat"></div>
+      <div class="news-tabs" id="news-tabs">
+        <button class="news-tab active" data-cat="all" onclick="setNewsCat('all')">Todos</button>
+        <button class="news-tab" data-cat="nac" onclick="setNewsCat('nac')">Nacionales</button>
+        <button class="news-tab" data-cat="int" onclick="setNewsCat('int')">Internacionales</button>
+        <button class="news-tab" data-cat="alt" onclick="setNewsCat('alt')">Alternativos</button>
+      </div>
+      <ol class="news-list" id="news-list"></ol>
+    </aside>
+    </div>
 
   </main>
 
@@ -872,6 +941,7 @@
       loadLinks();
       renderLinks();
       applyLinksView();
+      loadNews(false);
     } else {
       document.getElementById("login-error").style.display = "block";
     }
@@ -958,6 +1028,69 @@
       doLogin();
     }
   });
+
+  /* ─── TITULARES (ANMAT + diarios) ─── */
+  const NEWS_API = "/api/titulares";
+  let newsData = null;
+  let newsCat = (() => { try { return localStorage.getItem("adb_news_cat") || "all"; } catch { return "all"; } })();
+
+  function haceCuanto(iso) {
+    if (!iso) return "";
+    const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (min < 1) return "recién";
+    if (min < 60) return "hace " + min + " min";
+    const h = Math.round(min / 60);
+    if (h < 24) return "hace " + h + " h";
+    const d = Math.round(h / 24);
+    if (d < 8) return "hace " + d + (d === 1 ? " día" : " días");
+    return new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" });
+  }
+
+  function newsItemHTML(n) {
+    return `<a class="news-item" href="${escHtml(n.u)}" target="_blank" rel="noopener">
+      <span class="news-t">${escHtml(n.t)}</span>
+      <span class="news-m"><b>${escHtml(n.f)}</b>${n.d ? " · " + haceCuanto(n.d) : ""}</span>
+    </a>`;
+  }
+
+  async function loadNews(force) {
+    const upd = document.getElementById("news-updated");
+    upd.textContent = "cargando…";
+    try {
+      const r = await fetch(NEWS_API + (force ? "?t=" + Date.now() : ""), { cache: force ? "no-store" : "default" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      newsData = await r.json();
+      upd.textContent = "actualizado " + new Date(newsData.actualizado).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) {
+      newsData = null;
+      upd.textContent = "no se pudieron cargar los titulares";
+    }
+    renderNews();
+  }
+
+  function setNewsCat(cat) {
+    newsCat = cat;
+    try { localStorage.setItem("adb_news_cat", cat); } catch {}
+    renderNews();
+  }
+
+  function renderNews() {
+    document.querySelectorAll(".news-tab").forEach(b => b.classList.toggle("active", b.dataset.cat === newsCat));
+    const anmatEl = document.getElementById("news-anmat");
+    const listEl  = document.getElementById("news-list");
+    if (!newsData) {
+      anmatEl.innerHTML = "";
+      listEl.innerHTML = `<li class="news-msg">Sin titulares por ahora. Probá con 🔄 en unos minutos.</li>`;
+      return;
+    }
+    anmatEl.innerHTML = newsData.anmat.length
+      ? `<div class="news-anmat-h">⚠ Alertas ANMAT</div>` + newsData.anmat.slice(0, 5).map(newsItemHTML).join("")
+      : "";
+    const items = newsData.titulares.filter(n => newsCat === "all" || n.c === newsCat);
+    listEl.innerHTML = items.length
+      ? items.map(n => `<li>${newsItemHTML(n)}</li>`).join("")
+      : `<li class="news-msg">No hay titulares en esta categoría.</li>`;
+  }
 
   /* ─── PANEL DE LINKS ─── */
   const LINK_COLORS = [

@@ -72,8 +72,18 @@ En el array `DASHBOARDS`, usar la URL de OneDrive/Google Sheets como `file`:
 3. Framework preset: **Other** (sitio estático).
 4. No se necesita ninguna configuración adicional.
 
+## Titulares (columna derecha)
+
+La columna **Titulares** muestra primero las alertas de ANMAT y después los titulares de diarios nacionales, internacionales y alternativos, ordenados del más reciente al más antiguo. Cada titular se abre en una pestaña nueva.
+
+- Los datos los arma la función `api/titulares.js`, que Vercel publica sola en `/api/titulares`.
+- Vercel guarda el resultado 15 minutos. El botón 🔄 del tablero pide una versión nueva.
+- Las fuentes se editan en la lista `FUENTES` de `api/titulares.js` (nombre, categoría `nac`, `int` o `alt`, y URL del RSS).
+- ANMAT no tiene RSS. Se lee la página https://www.argentina.gob.ar/anmat/alertas.
+- `package.json` solo indica a Vercel que use módulos de JavaScript modernos. No hay dependencias que instalar.
+
 ## Notas
 
-- El proyecto es completamente estático (HTML/CSS/JS puro), sin dependencias externas de backend.
+- El sitio es HTML/CSS/JS puro. La única parte de servidor es la función de titulares.
 - Los meses y años en las tarjetas se actualizan automáticamente con la fecha del sistema.
 - El tema claro/oscuro se guarda por usuario en `localStorage`.

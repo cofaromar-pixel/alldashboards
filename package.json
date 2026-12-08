@@ -1,0 +1,6 @@
+{
+  "name": "alldashboards",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}
