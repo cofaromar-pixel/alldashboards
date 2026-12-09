@@ -133,7 +133,7 @@
   .opt i{font-style:normal;width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900}
   .opt.sel{border-color:var(--teal2);background:var(--panel2)}
   .opt small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-  .chk{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.35}
+  .chk{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.35}
   .chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--teal2)}
 
   .rowlist{display:flex;flex-direction:column;gap:8px}
@@ -189,10 +189,6 @@
   <button id="pendingBtn">Cerrar</button>
 </div>
 
-<div class="who">
-  <label for="legajo" id="legajoLbl">DNI del operario (obligatorio)</label>
-  <input id="legajo" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="10" placeholder="Ej. 30123456">
-</div>
 
 <div class="stage">
   <div class="wheel-wrap">
@@ -231,13 +227,13 @@
     <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
   <div class="body">
     <div class="ticket" id="revTicket" style="background:var(--panel);margin-bottom:10px"></div>
-    <button class="btn sec" id="revActa" style="width:100%;margin-bottom:6px">Descargar acta PDF</button>
-    <p class="note" style="margin:0 2px 16px">El acta sale con los datos del control y, si ya guardaste el cierre, con lo que cargaste. Se imprime y la firman guardia, operario, testigo y encargado.</p>
 
     <div class="field"><label>Condiciones de la revisión</label>
       <label class="chk"><input type="checkbox" id="ck1">La revisión se hizo en la sala designada, frente a la cámara</label>
       <label class="chk"><input type="checkbox" id="ck2">El propio operario vació sus pertenencias. El guardia no tocó a la persona</label>
       <label class="chk"><input type="checkbox" id="ck3">Si la persona es mujer, la revisó personal femenino</label>
+      <button class="btn sec" id="revActa" style="width:100%;margin-top:6px;height:48px;font-size:15px">Imprimir acta en blanco (opcional)</button>
+      <small>Hoja vacía para completar a mano. Lo normal es usar una del stock ya impreso.</small>
     </div>
 
     <div class="field"><label>Testigo</label>
@@ -271,7 +267,9 @@
     <div class="daysel"><select id="daySel"></select></div>
     <div class="summary" id="daySummary"></div>
     <div class="rowlist" id="dayList"></div>
-    <p class="note">Los registros quedan guardados en este celular. Al terminar cada turno exportá el día y envialo al Coordinador de Guardias. Si se borran los datos del navegador, el historial se pierde.</p>
+    <button class="btn sec" id="btnBlank" style="width:100%;margin-top:14px;height:48px;font-size:15px">Actas en blanco para imprimir (stock)</button>
+    <button class="btn sec" id="btnJson" style="width:100%;margin-top:10px;height:48px;font-size:15px">Exportar respaldo JSON (todo el historial)</button>
+    <p class="note">Los registros quedan guardados en este celular. Al terminar cada turno exportá el respaldo JSON y envialo al Coordinador de Guardias, que lo usa para el informe mensual de Seguridad. Si se borran los datos del navegador, el historial se pierde.</p>
   </div>
   <div class="foot">
     <button class="btn sec" id="btnShare">Compartir resumen</button>
@@ -311,6 +309,11 @@
     <div class="field" id="supPin" style="margin-top:16px"><label for="sPin">Nuevo PIN de supervisor (4 dígitos)</label>
       <input type="password" id="sPin" inputmode="numeric" maxlength="4" placeholder="Dejar vacío para no cambiarlo">
     </div>
+    <div class="field" id="supImp">
+      <button class="btn sec" id="btnImport" style="width:100%">Importar respaldo JSON</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <small>Suma los registros del archivo a los de este celular, sin borrar ni duplicar. Sirve para recuperar un celular o juntar varios.</small>
+    </div>
     <div class="field" id="supDel">
       <button class="btn dan" id="btnWipe" style="width:100%">Borrar historial de este celular</button>
       <small>Borra los registros de más de 90 días o todos. Exportá antes.</small>
@@ -338,6 +341,7 @@
   // ---------- estado ----------
   const defCfg = { sede: 'Depósito', guard: '', prob: 20, req: false, sound: true, pin: '1234' };
   let cfg = Object.assign({}, defCfg, readJSON(LS_CFG, {}));
+  if (!cfg.dev) { cfg.dev = Math.random().toString(36).slice(2, 6).toUpperCase(); localStorage.setItem(LS_CFG, JSON.stringify(cfg)); }
   let log = readJSON(LS_LOG, []);
   let spinning = false, rotation = 0, current = null, liveTimer = null, supervisor = false;
 
@@ -405,19 +409,14 @@
   // ---------- sorteo ----------
   function spin(){
     if (spinning) return;
-    const leg = $('#legajo').value.replace(/\D/g, '');
-    if (leg.length < 7 || leg.length > 9){
-      const i = $('#legajo'); i.classList.remove('err'); void i.offsetWidth; i.classList.add('err'); i.focus();
-      toast(leg ? 'El DNI debe tener 7 u 8 números' : 'Cargá el DNI del operario antes de sortear'); return;
-    }
     if (!cfg.guard){ toast('Primero cargá el nombre del guardia en Ajustes'); openSettings(false); return; }
-    spinning = true; $('#btnSpin').disabled = true; $('#legajo').blur();
+    spinning = true; $('#btnSpin').disabled = true;
 
     // el resultado se decide antes de girar y se graba de inmediato (no se puede deshacer)
     const isRed = rand01() < cfg.prob / 100;
     const now = new Date();
-    const rec = { num: nextNumber(now), ts: now.toISOString(), day: dayKey(now), sede: cfg.sede, guard: cfg.guard,
-                  leg, res: isRed ? 'ROJO' : 'VERDE', prob: cfg.prob, rev: null };
+    const rec = { num: nextNumber(now), ts: now.toISOString(), day: dayKey(now), sede: cfg.sede, guard: cfg.guard, dev: cfg.dev,
+                  res: isRed ? 'ROJO' : 'VERDE', prob: cfg.prob, rev: null };
     log.push(rec); saveLog();
 
     // elegir un sector del color sorteado y calcular el giro
@@ -426,8 +425,8 @@
     const seg = cand[randInt(cand.length)], step = 360 / N_SEG;
     const target = seg * step + step / 2 + (rand01() - .5) * step * .6;
     const base = rotation - (rotation % 360);
-    rotation = base + 360 * (6 + randInt(3)) + (360 - target);
-    const dur = 2600 + randInt(500);
+    rotation = base + 360 * (5 + randInt(2)) + (360 - target);
+    const dur = 1800 + randInt(400);
     const rot = $('#rotor');
     rot.style.transition = `transform ${dur}ms cubic-bezier(.12,.72,.12,1)`;
     rot.style.transform = `rotate(${rotation}deg)`;
@@ -449,7 +448,7 @@
     $('#resSub').textContent = red ? 'Acompañar al operario a la sala de control. Vacía su mochila él mismo, frente a la cámara.' : 'Salida autorizada. Buen descanso.';
     const d = new Date(rec.ts);
     $('#resTicket').innerHTML = `<b>Control Nº ${esc(rec.num)}</b><br>${dmy(d)} · ${hms(d)} · ${esc(SEDES[rec.sede])}<br>` +
-      `DNI ${esc(rec.leg)} · a cargo de ${esc(rec.guard)}`;
+      `Guardia a cargo ${esc(rec.guard)}`;
     const rem = $('#resReminder');
     if (red){
       rem.hidden = false;
@@ -458,11 +457,11 @@
 
     const a = $('#resActions');
     a.innerHTML = red
-      ? '<button class="btn-w" id="rNext" disabled>Registrar revisión</button><button class="btn-ghost" id="rActa">Descargar acta PDF</button><button class="btn-ghost" id="rLater">Volver (cerrar después)</button>'
+      ? '<button class="btn-w" id="rNext" disabled>Registrar revisión</button><button class="btn-ghost" id="rLater">Volver (cerrar después)</button>'
       : '<button class="btn-w" id="rNext" disabled>Siguiente operario</button>';
-    setTimeout(() => { const b = $('#rNext'); if (b) b.disabled = false; }, 1500);
+    setTimeout(() => { const b = $('#rNext'); if (b) b.disabled = false; }, 800);
     $('#rNext').onclick = () => { if (red) { closeResult(); openReview(rec.num); } else closeResult(); };
-    if (red) { $('#rLater').onclick = closeResult; $('#rActa').onclick = () => downloadActa(rec); }
+    if (red) $('#rLater').onclick = closeResult;
 
     if (red){ tone(220, .45, 0, 'sawtooth', .18); tone(180, .6, .45, 'sawtooth', .18); vib([300, 120, 300, 120, 500]); }
     else { tone(660, .15, 0, 'sine', .25); tone(990, .3, .15, 'sine', .25); vib(120); }
@@ -475,7 +474,7 @@
   }
   function closeResult(){
     $('#result').className = 'result'; clearInterval(liveTimer);
-    $('#legajo').value = ''; current = null; refreshHome();
+    current = null; refreshHome();
   }
 
   // ---------- revisión ----------
@@ -484,7 +483,7 @@
     const r = log.find(x => x.num === num); if (!r) return;
     revNum = num; revVal = r.rev ? r.rev.res : null;
     const d = new Date(r.ts);
-    $('#revTicket').innerHTML = `<b>Control Nº ${esc(r.num)}</b> · <span style="color:#ff8a8a;font-weight:700">ROJO</span><br>${dmy(d)} · ${hms(d)}<br>DNI ${esc(r.leg)} · a cargo de ${esc(r.guard)}`;
+    $('#revTicket').innerHTML = `<b>Control Nº ${esc(r.num)}</b> · <span style="color:#ff8a8a;font-weight:700">ROJO</span><br>${dmy(d)} · ${hms(d)} · a cargo de ${esc(r.guard)}<br><span style="font-size:13px;color:var(--mut)">Si se usa acta escrita, copiar este número en ella.</span>`;
     $('#ck1').checked = !!(r.rev && r.rev.ck1); $('#ck2').checked = !!(r.rev && r.rev.ck2); $('#ck3').checked = !!(r.rev && r.rev.ck3);
     $('#revWitness').value = r.rev ? (r.rev.wit || '') : '';
     $('#revObs').value = r.rev ? (r.rev.obs || '') : '';
@@ -505,7 +504,8 @@
     if (!$('#history').classList.contains('show')) toast(revVal === 'SIN NOVEDAD' ? 'Control cerrado sin novedad' : 'Registrado. Avisá al encargado del depósito');
     else renderHistory();
   };
-  $('#revActa').onclick = () => { const r = log.find(x => x.num === revNum); if (r) downloadActa(r); };
+  $('#revActa').onclick = downloadBlank;
+  $('#btnBlank').onclick = downloadBlank;
 
   // ---------- acta PDF (generador propio, sin librerías) ----------
   function pdfStr(s){
@@ -602,7 +602,7 @@
 
     // pie
     const gen = new Date();
-    wrap((r.blank ? 'Acta en blanco de reserva, para usar si no se puede imprimir desde la app. Copiar el número de control de la pantalla.' : `Acta generada por la app Control aleatorio de salida el ${dmy(gen)} a las ${hms(gen)}.`) + ` La grabación de las cámaras queda vinculada a este número de control. ` +
+    wrap((r.blank ? 'Acta para completar a mano por el guardia. Copiar el número de control que muestra la app en la pantalla de cierre.' : `Acta generada por la app Control aleatorio de salida el ${dmy(gen)} a las ${hms(gen)}.`) + ` La grabación de las cámaras queda vinculada a este número de control. ` +
          'El operario puede pedir copia de esta acta. Ante una negativa no se obliga a la revisión ni se retiene a la persona.', 7, CWd)
       .forEach(l => { T(M, y, 7, l, false, .4); y += 9; });
 
@@ -625,18 +625,19 @@
     const bytes = new Uint8Array(pdf.length); for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 255;
     return bytes;
   }
+  async function downloadBlank(){ return downloadActa({ blank: true, num: '', ts: new Date().toISOString(), sede: '', guard: '', res: 'ROJO' }); }
   async function downloadActa(r){
-    const name = `acta_${r.num}.pdf`;
+    const name = r.blank ? 'acta_en_blanco.pdf' : `acta_${r.num}.pdf`;
     const blob = new Blob([buildActaPdf(r)], { type: 'application/pdf' });
     try {
       const file = new File([blob], name, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
-        await navigator.share({ files: [file], title: 'Acta ' + r.num }); return;
+        await navigator.share({ files: [file], title: r.blank ? 'Acta en blanco' : 'Acta ' + r.num }); return;
       }
     } catch(e){ if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('Acta descargada');
+    toast('Acta lista para imprimir');
   }
   window.__acta = r => buildActaPdf(r);
 
@@ -660,7 +661,7 @@
       let tag = '<span class="tag ok">Verde</span>';
       if (isR) tag = !r.rev ? '<span class="tag pend">Sin cerrar</span>' : r.rev.res === 'SIN NOVEDAD' ? '<span class="tag ok">Sin novedad</span>' : `<span class="tag bad">${esc(r.rev.res === 'HALLAZGO' ? 'Hallazgo' : 'Se negó')}</span>`;
       return `<div class="row${isR ? ' clk' : ''}" data-num="${esc(r.num)}"><div class="c ${isR ? 'r' : 'g'}"></div>` +
-        `<div><b>${hms(d)} · Nº ${esc(r.num.slice(-3))}</b><span>DNI ${esc(r.leg)} ·${esc(r.guard)}</span></div>${tag}</div>`;
+        `<div><b>${hms(d)} · Nº ${esc(r.num.slice(-3))}</b><span>Guardia ${esc(r.guard)}</span></div>${tag}</div>`;
     }).join('');
     document.querySelectorAll('#dayList .row.clk').forEach(el => el.onclick = () => openReview(el.dataset.num));
   }
@@ -671,9 +672,9 @@
   $('#btnCsv').onclick = () => {
     const day = $('#daySel').value, rows = rowsOf(day);
     if (!rows.length) return toast('No hay registros ese día');
-    const head = ['Nro control','Fecha','Hora','Sede','Guardia','DNI operario','Resultado','Prob. rojo %','Revisión','Testigo','Sala y cámara','Sin contacto físico','Personal mismo sexo','Observaciones','Hora cierre'];
+    const head = ['Nro control','Fecha','Hora','Sede','Guardia','Resultado','Prob. rojo %','Revisión','Testigo','Sala y cámara','Sin contacto físico','Personal mismo sexo','Observaciones','Hora cierre'];
     const lines = [head.join(';')].concat(rows.map(r => { const d = new Date(r.ts), v = r.rev || {};
-      return [r.num, dmy(d), hms(d), SEDES[r.sede], r.guard, r.leg, r.res, r.prob, r.res === 'ROJO' ? (v.res || 'PENDIENTE') : '',
+      return [r.num, dmy(d), hms(d), SEDES[r.sede], r.guard, r.res, r.prob, r.res === 'ROJO' ? (v.res || 'PENDIENTE') : '',
         v.wit || '', v.res ? (v.ck1 ? 'SI' : 'NO') : '', v.res ? (v.ck2 ? 'SI' : 'NO') : '', v.res ? (v.ck3 ? 'SI' : 'NO') : '',
         v.obs || '', v.closed ? hms(new Date(v.closed)) : ''].map(csvCell).join(';'); }));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -685,7 +686,7 @@
     const red = rows.filter(r => r.res === 'ROJO');
     let txt = `Control aleatorio de salida · ${SEDES[cfg.sede]} · ${d}/${m}/${y}\n` +
       `Total ${rows.length} · Verdes ${rows.length - red.length} · Rojos ${red.length}\n`;
-    red.forEach(r => { const v = r.rev; txt += `\n${hms(new Date(r.ts))} Nº ${r.num.slice(-3)} · DNI ${r.leg} · ${v ? v.res : 'SIN CERRAR'}${v && v.obs ? ' · ' + v.obs : ''}`; });
+    red.forEach(r => { const v = r.rev; txt += `\n${hms(new Date(r.ts))} Nº ${r.num.slice(-3)} · ${v ? v.res : 'SIN CERRAR'}${v && v.obs ? ' · ' + v.obs : ''}`; });
     txt += `\n\nGuardia ${cfg.guard}`;
     try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast('Resumen copiado'); } }
     catch(e){ try { await navigator.clipboard.writeText(txt); toast('Resumen copiado'); } catch(_){} }
@@ -713,7 +714,7 @@
     supervisor = sup;
     $('#sSede').value = cfg.sede; $('#sGuard').value = cfg.guard; $('#sProb').value = cfg.prob; $('#sProbOut').textContent = cfg.prob + ' %';
     $('#sSound').checked = cfg.sound; $('#sPin').value = '';
-    ['#supBlock','#supPin','#supDel'].forEach(s => $(s).style.display = sup ? '' : 'none');
+    ['#supBlock','#supPin','#supImp','#supDel'].forEach(s => $(s).style.display = sup ? '' : 'none');
     $('#sSede').disabled = !sup;
     $('#supNote').textContent = sup ? 'Modo supervisor. Los cambios de probabilidad quedan grabados en cada control.' :
       'Modo guardia. Para cambiar sede, probabilidad o PIN tocá "Ajustes de supervisor".';
@@ -733,6 +734,48 @@
     }
     saveCfg(); drawWheel(); refreshHome(); $('#settings').classList.remove('show'); toast('Ajustes guardados');
   };
+  // ---------- respaldo JSON (mismo criterio que flota y dispositivos) ----------
+  $('#btnJson').onclick = async () => {
+    const data = { app: 'control-salida', version: 1, exportado: new Date().toISOString(),
+      dispositivo: cfg.dev, sede: cfg.sede, guardia: cfg.guard, probRojo: cfg.prob,
+      registros: log.slice().sort((a, b) => a.ts < b.ts ? -1 : 1) };
+    const name = `control-salida-backup-${dayKey(new Date())}.json`;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    try {
+      const file = new File([blob], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        await navigator.share({ files: [file], title: name }); return;
+      }
+    } catch(e){ if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast(`Respaldo exportado (${log.length} registros)`);
+  };
+  $('#btnImport').onclick = () => $('#importFile').click();
+  $('#importFile').onchange = e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(rd.result);
+        const regs = Array.isArray(d) ? d : d.registros;
+        if (!Array.isArray(regs)) throw new Error('formato');
+        const key = r => r.num + '|' + r.ts;
+        const map = new Map(log.map(r => [key(r), r]));
+        let nuevos = 0, act = 0, mal = 0;
+        for (const r of regs) {
+          if (!r || !r.num || !r.ts || !/^(VERDE|ROJO)$/.test(r.res) || isNaN(new Date(r.ts))) { mal++; continue; }
+          const k = key(r), cur = map.get(k);
+          if (!cur) { map.set(k, Object.assign({ day: dayKey(new Date(r.ts)), rev: null }, r)); nuevos++; }
+          else if (!cur.rev && r.rev) { cur.rev = r.rev; act++; }
+        }
+        log = [...map.values()].sort((a, b) => a.ts < b.ts ? -1 : 1); saveLog(); refreshHome();
+        toast(`Importado. ${nuevos} nuevos, ${act} actualizados${mal ? ', ' + mal + ' descartados' : ''}`);
+      } catch(err) { toast('El archivo no es un respaldo válido'); }
+    };
+    rd.readAsText(f);
+  };
+
   $('#btnWipe').onclick = () => {
     const lim = new Date(); lim.setDate(lim.getDate() - 90); const k = dayKey(lim);
     const old = log.filter(r => r.day < k).length;
@@ -744,7 +787,6 @@
 
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('show'));
   $('#btnSpin').onclick = spin;
-  $('#legajo').addEventListener('keydown', e => { if (e.key === 'Enter') spin(); });
 
   // pantalla siempre encendida mientras la app está abierta
   let lock = null;
