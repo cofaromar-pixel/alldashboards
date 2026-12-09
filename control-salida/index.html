@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<title>Control aleatorio de salida</title>
+<style>
+  :root{
+    --bg:#0f1b2a; --panel:#17263a; --panel2:#1e3149; --line:#2b415d;
+    --ink:#eef3f8; --mut:#9fb2c6; --teal:#1a8496; --teal2:#22a3b8;
+    --green:#17a34a; --green2:#0f7a37; --red:#dc2626; --red2:#9f1717; --amber:#f2b632;
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  button{font:inherit;color:inherit;border:0;cursor:pointer}
+  input,select,textarea{font:inherit}
+
+  /* ---------- barra superior ---------- */
+  .top{display:flex;align-items:center;gap:10px;padding:12px 16px 8px}
+  .brand{flex:1;min-width:0}
+  .brand b{display:block;font-size:15px;letter-spacing:.06em;color:var(--teal2)}
+  .brand span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .icon-btn{width:44px;height:44px;border-radius:12px;background:var(--panel);display:grid;place-items:center;flex:none}
+  .icon-btn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- estadísticas ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 16px 10px}
+  .stat{background:var(--panel);border-radius:14px;padding:8px 6px;text-align:center}
+  .stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .stat.red b{color:#ff6b6b}
+
+  .pending{margin:0 16px 8px;background:#3a2a0c;border:1px solid var(--amber);color:#ffe3a3;border-radius:12px;
+    padding:10px 12px;font-size:14px;display:none;align-items:center;gap:10px}
+  .pending.show{display:flex}
+  .pending button{margin-left:auto;background:var(--amber);color:#2a1d00;font-weight:700;border-radius:10px;padding:8px 12px;font-size:13px}
+
+  /* ---------- legajo ---------- */
+  .who{padding:0 16px 6px}
+  .who label{font-size:12px;color:var(--mut);display:block;margin:0 0 4px 4px}
+  .who input{width:100%;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--panel);
+    color:var(--ink);font-size:22px;padding:0 16px;letter-spacing:.08em;outline:none}
+  .who input:focus{border-color:var(--teal2)}
+  .who input.err{border-color:var(--red);animation:shake .3s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  /* ---------- ruleta ---------- */
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 16px;min-height:0}
+  .wheel-wrap{position:relative;width:min(78vw,46dvh,340px);aspect-ratio:1}
+  .wheel-wrap svg.wheel{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}
+  #rotor{transform-origin:0 0;will-change:transform}
+  .pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:34px;height:40px;z-index:2;
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+  .hub{position:absolute;inset:0;margin:auto;width:30%;height:30%;border-radius:50%;background:var(--bg);
+    border:4px solid #fff;display:grid;place-items:center;text-align:center;font-size:11px;color:var(--mut);line-height:1.2}
+  .hub b{display:block;color:var(--ink);font-size:13px}
+
+  .spin-btn{margin:14px 16px 16px;height:78px;border-radius:22px;font-size:26px;font-weight:800;letter-spacing:.08em;
+    background:linear-gradient(180deg,var(--teal2),var(--teal));box-shadow:0 8px 0 #0e5865,0 14px 24px rgba(0,0,0,.35);
+    transition:transform .08s, box-shadow .08s}
+  .spin-btn:active{transform:translateY(6px);box-shadow:0 2px 0 #0e5865,0 6px 12px rgba(0,0,0,.35)}
+  .spin-btn[disabled]{opacity:.55}
+
+  .navrow{display:flex;gap:8px;padding:0 16px 14px}
+  .navrow button{flex:1;height:46px;border-radius:12px;background:var(--panel);font-size:14px;color:var(--mut)}
+
+  /* ---------- pantalla de resultado ---------- */
+  .result{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 20px);text-align:center}
+  .result.show{display:flex;animation:pop .25s ease-out}
+  @keyframes pop{from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
+  .result.green{background:radial-gradient(circle at 50% 35%,#22c55e,var(--green2) 70%)}
+  .result.red{background:radial-gradient(circle at 50% 35%,#ef4444,var(--red2) 70%)}
+  .result .live{font-size:15px;font-weight:600;background:rgba(0,0,0,.25);border-radius:999px;padding:6px 14px;
+    display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+  .dot{width:10px;height:10px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.15}}
+  .result .big{font-size:clamp(56px,20vw,110px);font-weight:900;letter-spacing:.04em;line-height:1;text-shadow:0 4px 18px rgba(0,0,0,.25)}
+  .result .msg{font-size:clamp(20px,6vw,28px);font-weight:700;margin-top:10px}
+  .result .sub{font-size:15px;opacity:.95;margin-top:10px;line-height:1.4}
+  .ring{width:150px;height:150px;border-radius:50%;border:10px solid rgba(255,255,255,.9);display:grid;place-items:center;
+    margin:0 auto 18px;animation:pulse 1.4s infinite}
+  .ring svg{width:76px;height:76px;stroke:#fff;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+  @media (max-height:840px){
+    .ring{width:104px;height:104px;border-width:8px;margin-bottom:10px} .ring svg{width:54px;height:54px}
+    .result .big{font-size:clamp(48px,16vw,80px)} .result .msg{margin-top:6px}
+  }
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 28px rgba(255,255,255,0)}}
+  .ticket{background:rgba(0,0,0,.22);border-radius:16px;padding:12px 16px;font-size:14px;line-height:1.55;width:100%;max-width:420px;
+    font-variant-numeric:tabular-nums}
+  .ticket b{font-size:17px}
+  .result .actions{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
+  .btn-w{height:64px;border-radius:18px;background:#fff;font-size:20px;font-weight:800}
+  .result.green .btn-w{color:var(--green2)} .result.red .btn-w{color:var(--red2)}
+  .btn-w[disabled]{opacity:.5}
+  .btn-ghost{height:48px;border-radius:14px;background:rgba(0,0,0,.22);font-size:15px;font-weight:600}
+  .reminder{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 12px;font-size:13px;text-align:left;line-height:1.45;max-width:420px}
+
+  /* ---------- hojas (revisión, historial, ajustes) ---------- */
+  .sheet{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .sheet.show{display:flex}
+  .sheet header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .sheet header h2{flex:1;margin:0;font-size:18px}
+  .sheet .body{flex:1;overflow:auto;padding:14px 16px 24px}
+  .sheet .foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px}
+  .btn{height:54px;border-radius:14px;font-size:17px;font-weight:700;padding:0 16px;flex:1}
+  .btn.pri{background:var(--teal)} .btn.sec{background:var(--panel2)} .btn.dan{background:var(--red2)}
+  .btn[disabled]{opacity:.45}
+
+  .field{margin-bottom:16px}
+  .field > label{display:block;font-size:13px;color:var(--mut);margin:0 0 6px 2px}
+  .field input[type=text],.field input[type=password],.field select,.field textarea{
+    width:100%;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:12px 14px;font-size:17px;outline:none}
+  .field textarea{min-height:96px;resize:vertical}
+  .field small{display:block;color:var(--mut);font-size:12px;margin:6px 2px 0;line-height:1.4}
+  .range-row{display:flex;align-items:center;gap:12px}
+  .range-row input{flex:1;accent-color:var(--teal2)}
+  .range-row output{min-width:58px;text-align:right;font-weight:800;font-size:20px;color:#ff8a8a}
+  .switch{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:15px}
+  .switch input{width:24px;height:24px;accent-color:var(--teal2)}
+
+  .opts{display:grid;gap:10px;margin-bottom:16px}
+  .opt{display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left;font-size:16px}
+  .opt i{font-style:normal;width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900}
+  .opt.sel{border-color:var(--teal2);background:var(--panel2)}
+  .opt small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+  .chk{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.35}
+  .chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--teal2)}
+
+  .rowlist{display:flex;flex-direction:column;gap:8px}
+  .row{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:10px 12px}
+  .row .c{width:14px;height:44px;border-radius:6px}
+  .row .c.g{background:var(--green)} .row .c.r{background:var(--red)}
+  .row b{font-size:15px;font-variant-numeric:tabular-nums}
+  .row span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+  .tag{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--panel2);color:var(--mut);white-space:nowrap}
+  .tag.ok{background:#12391f;color:#7ee2a0} .tag.pend{background:#3a2a0c;color:#ffd47a} .tag.bad{background:#4a1515;color:#ff9b9b}
+  .row.clk{cursor:pointer}
+  .daysel{display:flex;gap:8px;margin-bottom:12px}
+  .daysel select{flex:1;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 12px;font-size:16px}
+  .empty{color:var(--mut);text-align:center;padding:30px 10px}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+  .summary div{background:var(--panel);border-radius:10px;padding:8px 4px;text-align:center}
+  .summary b{display:block;font-size:18px} .summary span{font-size:10px;color:var(--mut);text-transform:uppercase}
+  .note{font-size:12px;color:var(--mut);line-height:1.45;margin-top:14px}
+
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(30px);
+    background:#000c;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+
+  .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:10px auto 0}
+  .pin-pad button{height:64px;border-radius:14px;background:var(--panel);font-size:26px;font-weight:700}
+  .pin-dots{display:flex;justify-content:center;gap:14px;margin:18px 0 8px}
+  .pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mut)}
+  .pin-dots i.on{background:var(--teal2);border-color:var(--teal2)}
+  .pin-msg{text-align:center;color:var(--mut);font-size:14px;min-height:20px}
+</style>
+</head>
+<body>
+
+<!-- ================= PANTALLA PRINCIPAL ================= -->
+<div class="top">
+  <div class="brand">
+    <b>SEGURIDAD · CONTROL DE SALIDA</b>
+    <span id="hdrInfo">Control aleatorio de salida</span>
+  </div>
+  <button class="icon-btn" id="btnSettings" aria-label="Ajustes">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="stTotal">0</b><span>Controles hoy</span></div>
+  <div class="stat"><b id="stGreen">0</b><span>Verdes</span></div>
+  <div class="stat red"><b id="stRed">0</b><span>Rojos</span></div>
+</div>
+
+<div class="pending" id="pendingBar">
+  <span id="pendingTxt">Hay controles rojos sin cerrar</span>
+  <button id="pendingBtn">Cerrar</button>
+</div>
+
+<div class="who">
+  <label for="legajo" id="legajoLbl">DNI del operario (obligatorio)</label>
+  <input id="legajo" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="10" placeholder="Ej. 30123456">
+</div>
+
+<div class="stage">
+  <div class="wheel-wrap">
+    <svg class="pointer" viewBox="0 0 34 40"><path d="M17 40 L2 6 Q17 -4 32 6 Z" fill="#fff"/><circle cx="17" cy="11" r="4" fill="#0f1b2a"/></svg>
+    <svg class="wheel" viewBox="-100 -100 200 200">
+      <circle r="99" fill="#fff"/>
+      <g id="rotor"></g>
+      <circle r="99" fill="none" stroke="#fff" stroke-width="3"/>
+    </svg>
+    <div class="hub"><div><b>SORTEO</b>verde o rojo</div></div>
+  </div>
+</div>
+
+<button class="spin-btn" id="btnSpin">SORTEAR</button>
+<div class="navrow">
+  <button id="btnHistory">Historial y exportar</button>
+</div>
+
+<!-- ================= RESULTADO ================= -->
+<div class="result" id="result">
+  <div class="live"><span class="dot"></span><span id="liveClock">--:--:--</span><span id="liveAgo"></span></div>
+  <div>
+    <div class="ring" id="resIcon"></div>
+    <div class="big" id="resBig">VERDE</div>
+    <div class="msg" id="resMsg">Puede retirarse</div>
+    <div class="sub" id="resSub"></div>
+  </div>
+  <div class="ticket" id="resTicket"></div>
+  <div class="reminder" id="resReminder" hidden></div>
+  <div class="actions" id="resActions"></div>
+</div>
+
+<!-- ================= REVISIÓN (ROJO) ================= -->
+<div class="sheet" id="review">
+  <header><h2 id="revTitle">Cierre del control</h2><button class="icon-btn" data-close="review" aria-label="Cerrar">
+    <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <div class="body">
+    <div class="ticket" id="revTicket" style="background:var(--panel);margin-bottom:10px"></div>
+    <button class="btn sec" id="revActa" style="width:100%;margin-bottom:6px">Descargar acta PDF</button>
+    <p class="note" style="margin:0 2px 16px">El acta sale con los datos del control y, si ya guardaste el cierre, con lo que cargaste. Se imprime y la firman guardia, operario, testigo y encargado.</p>
+
+    <div class="field"><label>Condiciones de la revisión</label>
+      <label class="chk"><input type="checkbox" id="ck1">La revisión se hizo en la sala designada, frente a la cámara</label>
+      <label class="chk"><input type="checkbox" id="ck2">El propio operario vació sus pertenencias. El guardia no tocó a la persona</label>
+      <label class="chk"><input type="checkbox" id="ck3">Si la persona es mujer, la revisó personal femenino</label>
+    </div>
+
+    <div class="field"><label>Testigo</label>
+      <input type="text" id="revWitness" placeholder="Nombre del testigo (si el encargado lo pidió)">
+    </div>
+
+    <div class="field"><label>Resultado de la revisión</label>
+      <div class="opts" id="revOpts">
+        <button class="opt" data-v="SIN NOVEDAD"><i style="background:var(--green)">✓</i><div>Sin novedad<small>No se encontró mercadería de la empresa</small></div></button>
+        <button class="opt" data-v="HALLAZGO"><i style="background:var(--amber);color:#2a1d00">!</i><div>Hallazgo<small>Se encontró mercadería o un elemento no declarado</small></div></button>
+        <button class="opt" data-v="SE NEGÓ"><i style="background:var(--red)">✕</i><div>Se negó a la revisión<small>No se lo obliga. Se avisa al encargado</small></div></button>
+      </div>
+    </div>
+
+    <div class="field"><label for="revObs">Observaciones</label>
+      <textarea id="revObs" placeholder="Qué se encontró, a quién se avisó, número de cámara..."></textarea>
+      <small id="revObsHint">Obligatorio si hubo hallazgo o negativa.</small>
+    </div>
+  </div>
+  <div class="foot">
+    <button class="btn sec" data-close="review">Más tarde</button>
+    <button class="btn pri" id="revSave">Guardar cierre</button>
+  </div>
+</div>
+
+<!-- ================= HISTORIAL ================= -->
+<div class="sheet" id="history">
+  <header><h2>Historial</h2><button class="icon-btn" data-close="history" aria-label="Cerrar">
+    <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <div class="body">
+    <div class="daysel"><select id="daySel"></select></div>
+    <div class="summary" id="daySummary"></div>
+    <div class="rowlist" id="dayList"></div>
+    <p class="note">Los registros quedan guardados en este celular. Al terminar cada turno exportá el día y envialo al Coordinador de Guardias. Si se borran los datos del navegador, el historial se pierde.</p>
+  </div>
+  <div class="foot">
+    <button class="btn sec" id="btnShare">Compartir resumen</button>
+    <button class="btn pri" id="btnCsv">Descargar CSV</button>
+  </div>
+</div>
+
+<!-- ================= PIN ================= -->
+<div class="sheet" id="pin">
+  <header><h2>Acceso supervisor</h2><button class="icon-btn" data-close="pin" aria-label="Cerrar">
+    <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <div class="body">
+    <div class="pin-msg" id="pinMsg">Ingresá el PIN del Coordinador de Guardias</div>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-pad" id="pinPad"></div>
+  </div>
+</div>
+
+<!-- ================= AJUSTES ================= -->
+<div class="sheet" id="settings">
+  <header><h2>Ajustes</h2><button class="icon-btn" data-close="settings" aria-label="Cerrar">
+    <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <div class="body">
+    <div class="field"><label for="sSede">Sede</label>
+      <input type="text" id="sSede" maxlength="30" placeholder="Ej. Depósito central">
+      <small>Las primeras letras forman el número de control (ej. DEPO-20261209-001).</small>
+    </div>
+    <div class="field"><label for="sGuard">Guardia a cargo del puesto</label>
+      <input type="text" id="sGuard" placeholder="Nombre y apellido">
+      <small>Lo puede cambiar el guardia al tomar el turno.</small>
+    </div>
+    <div class="field" id="supBlock"><label for="sProb">Probabilidad de rojo</label>
+      <div class="range-row"><input type="range" id="sProb" min="10" max="50" step="5"><output id="sProbOut">20 %</output></div>
+      <small>Porcentaje de salidas que van a revisión completa. Lo fija el Coordinador de Guardias según el protocolo. La ruleta muestra la proporción de sectores rojos.</small>
+    </div>
+    <label class="switch">Sonido y vibración<input type="checkbox" id="sSound"></label>
+    <div class="field" id="supPin" style="margin-top:16px"><label for="sPin">Nuevo PIN de supervisor (4 dígitos)</label>
+      <input type="password" id="sPin" inputmode="numeric" maxlength="4" placeholder="Dejar vacío para no cambiarlo">
+    </div>
+    <div class="field" id="supDel">
+      <button class="btn dan" id="btnWipe" style="width:100%">Borrar historial de este celular</button>
+      <small>Borra los registros de más de 90 días o todos. Exportá antes.</small>
+    </div>
+    <p class="note" id="supNote"></p>
+  </div>
+  <div class="foot">
+    <button class="btn pri" id="sSave">Guardar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const LS_CFG = 'ctrl_salida_cfg_v1';
+  const LS_LOG = 'ctrl_salida_log_v1';
+  // la sede es texto libre; el código para numerar sale de sus primeras letras
+  const SEDES = new Proxy({}, { get: (_, k) => String(k) });
+  const sedeCode = s => (String(s).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4) || 'SEDE');
+  const N_SEG = 20;
+  const $ = s => document.querySelector(s);
+
+  // ---------- estado ----------
+  const defCfg = { sede: 'Depósito', guard: '', prob: 20, req: false, sound: true, pin: '1234' };
+  let cfg = Object.assign({}, defCfg, readJSON(LS_CFG, {}));
+  let log = readJSON(LS_LOG, []);
+  let spinning = false, rotation = 0, current = null, liveTimer = null, supervisor = false;
+
+  function readJSON(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } }
+  function saveCfg(){ localStorage.setItem(LS_CFG, JSON.stringify(cfg)); }
+  function saveLog(){ localStorage.setItem(LS_LOG, JSON.stringify(log)); }
+
+  // ---------- utilidades ----------
+  const pad = (n, l = 2) => String(n).padStart(l, '0');
+  const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const hms = d => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const dmy = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+  function rand01(){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+  function randInt(n){ return Math.floor(rand01() * n); }
+  function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
+  function esc(s){ return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  // ---------- ruleta ----------
+  function redIdx(){
+    const r = Math.max(1, Math.round(cfg.prob / 100 * N_SEG)), s = new Set();
+    for (let i = 0; i < r; i++) s.add(Math.floor(i * N_SEG / r));
+    return s;
+  }
+  function drawWheel(){
+    const reds = redIdx(), R = 95, step = 360 / N_SEG; let h = '';
+    const pt = a => { const rad = a * Math.PI / 180; return `${(R*Math.sin(rad)).toFixed(3)} ${(-R*Math.cos(rad)).toFixed(3)}`; };
+    for (let i = 0; i < N_SEG; i++){
+      const red = reds.has(i), a0 = i*step, a1 = (i+1)*step;
+      const fill = red ? (i % 2 ? '#dc2626' : '#c81e1e') : (i % 2 ? '#16a34a' : '#15803d');
+      h += `<path d="M0 0 L${pt(a0)} A${R} ${R} 0 0 1 ${pt(a1)} Z" fill="${fill}" stroke="#fff" stroke-width="1.2" data-red="${red?1:0}"/>`;
+    }
+    $('#rotor').innerHTML = h;
+    $('#rotor').style.transform = `rotate(${rotation}deg)`;
+  }
+
+  // ---------- sonido ----------
+  let actx = null;
+  function tone(freq, dur, when = 0, type = 'sine', vol = .25){
+    if (!cfg.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when;
+      o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+    } catch(e){}
+  }
+  function vib(p){ if (cfg.sound && navigator.vibrate) navigator.vibrate(p); }
+
+  // ---------- registro ----------
+  function nextNumber(d){
+    const k = dayKey(d), n = log.filter(r => r.day === k && r.sede === cfg.sede).length + 1;
+    return `${sedeCode(cfg.sede)}-${k.replace(/-/g,'')}-${pad(n,3)}`;
+  }
+  function todayRows(){ const k = dayKey(new Date()); return log.filter(r => r.day === k && r.sede === cfg.sede); }
+
+  function refreshHome(){
+    const t = todayRows(), g = t.filter(r => r.res === 'VERDE').length;
+    $('#stTotal').textContent = t.length; $('#stGreen').textContent = g; $('#stRed').textContent = t.length - g;
+    $('#hdrInfo').textContent = `${SEDES[cfg.sede]}${cfg.guard ? ' · ' + cfg.guard : ' · sin guardia asignado'}`;
+    const pend = log.filter(r => r.res === 'ROJO' && !r.rev);
+    $('#pendingBar').classList.toggle('show', pend.length > 0);
+    $('#pendingTxt').textContent = pend.length === 1 ? `Control rojo ${pend[0].num.slice(-3)} sin cerrar` : `${pend.length} controles rojos sin cerrar`;
+  }
+
+  // ---------- sorteo ----------
+  function spin(){
+    if (spinning) return;
+    const leg = $('#legajo').value.replace(/\D/g, '');
+    if (leg.length < 7 || leg.length > 9){
+      const i = $('#legajo'); i.classList.remove('err'); void i.offsetWidth; i.classList.add('err'); i.focus();
+      toast(leg ? 'El DNI debe tener 7 u 8 números' : 'Cargá el DNI del operario antes de sortear'); return;
+    }
+    if (!cfg.guard){ toast('Primero cargá el nombre del guardia en Ajustes'); openSettings(false); return; }
+    spinning = true; $('#btnSpin').disabled = true; $('#legajo').blur();
+
+    // el resultado se decide antes de girar y se graba de inmediato (no se puede deshacer)
+    const isRed = rand01() < cfg.prob / 100;
+    const now = new Date();
+    const rec = { num: nextNumber(now), ts: now.toISOString(), day: dayKey(now), sede: cfg.sede, guard: cfg.guard,
+                  leg, res: isRed ? 'ROJO' : 'VERDE', prob: cfg.prob, rev: null };
+    log.push(rec); saveLog();
+
+    // elegir un sector del color sorteado y calcular el giro
+    const reds = redIdx(), cand = [];
+    for (let i = 0; i < N_SEG; i++) if (reds.has(i) === isRed) cand.push(i);
+    const seg = cand[randInt(cand.length)], step = 360 / N_SEG;
+    const target = seg * step + step / 2 + (rand01() - .5) * step * .6;
+    const base = rotation - (rotation % 360);
+    rotation = base + 360 * (6 + randInt(3)) + (360 - target);
+    const dur = 2600 + randInt(500);
+    const rot = $('#rotor');
+    rot.style.transition = `transform ${dur}ms cubic-bezier(.12,.72,.12,1)`;
+    rot.style.transform = `rotate(${rotation}deg)`;
+
+    // clics de ruleta mientras gira
+    let ticks = 0; const tk = setInterval(() => { if (++ticks > 26) return clearInterval(tk); tone(900, .03, 0, 'square', .05); }, 40 + ticks * 4);
+    setTimeout(() => { clearInterval(tk); showResult(rec); spinning = false; $('#btnSpin').disabled = false; }, dur + 120);
+  }
+
+  function showResult(rec){
+    current = rec;
+    const red = rec.res === 'ROJO', el = $('#result');
+    el.className = 'result show ' + (red ? 'red' : 'green');
+    $('#resIcon').innerHTML = red
+      ? '<svg viewBox="0 0 24 24"><path d="M3 7h18v13H3z"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M12 11v4"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>';
+    $('#resBig').textContent = red ? 'ROJO' : 'VERDE';
+    $('#resMsg').textContent = red ? 'Control de pertenencias' : 'Puede retirarse';
+    $('#resSub').textContent = red ? 'Acompañar al operario a la sala de control. Vacía su mochila él mismo, frente a la cámara.' : 'Salida autorizada. Buen descanso.';
+    const d = new Date(rec.ts);
+    $('#resTicket').innerHTML = `<b>Control Nº ${esc(rec.num)}</b><br>${dmy(d)} · ${hms(d)} · ${esc(SEDES[rec.sede])}<br>` +
+      `DNI ${esc(rec.leg)} · a cargo de ${esc(rec.guard)}`;
+    const rem = $('#resReminder');
+    if (red){
+      rem.hidden = false;
+      rem.innerHTML = '• No tocar a la persona. Ella misma vacía su mochila y bolsillos.<br>• Si es mujer, revisa personal femenino.<br>• Si el encargado lo pide, sumar un testigo.<br>• Si se niega, no se lo obliga. Registrar y avisar al encargado.';
+    } else rem.hidden = true;
+
+    const a = $('#resActions');
+    a.innerHTML = red
+      ? '<button class="btn-w" id="rNext" disabled>Registrar revisión</button><button class="btn-ghost" id="rActa">Descargar acta PDF</button><button class="btn-ghost" id="rLater">Volver (cerrar después)</button>'
+      : '<button class="btn-w" id="rNext" disabled>Siguiente operario</button>';
+    setTimeout(() => { const b = $('#rNext'); if (b) b.disabled = false; }, 1500);
+    $('#rNext').onclick = () => { if (red) { closeResult(); openReview(rec.num); } else closeResult(); };
+    if (red) { $('#rLater').onclick = closeResult; $('#rActa').onclick = () => downloadActa(rec); }
+
+    if (red){ tone(220, .45, 0, 'sawtooth', .18); tone(180, .6, .45, 'sawtooth', .18); vib([300, 120, 300, 120, 500]); }
+    else { tone(660, .15, 0, 'sine', .25); tone(990, .3, .15, 'sine', .25); vib(120); }
+
+    const t0 = Date.now();
+    const upd = () => { const n = new Date(); $('#liveClock').textContent = hms(n); const s = Math.floor((Date.now()-t0)/1000);
+      $('#liveAgo').textContent = s < 60 ? `· hace ${s} s` : `· hace ${Math.floor(s/60)} min`; };
+    upd(); clearInterval(liveTimer); liveTimer = setInterval(upd, 250);
+    refreshHome();
+  }
+  function closeResult(){
+    $('#result').className = 'result'; clearInterval(liveTimer);
+    $('#legajo').value = ''; current = null; refreshHome();
+  }
+
+  // ---------- revisión ----------
+  let revNum = null, revVal = null;
+  function openReview(num){
+    const r = log.find(x => x.num === num); if (!r) return;
+    revNum = num; revVal = r.rev ? r.rev.res : null;
+    const d = new Date(r.ts);
+    $('#revTicket').innerHTML = `<b>Control Nº ${esc(r.num)}</b> · <span style="color:#ff8a8a;font-weight:700">ROJO</span><br>${dmy(d)} · ${hms(d)}<br>DNI ${esc(r.leg)} · a cargo de ${esc(r.guard)}`;
+    $('#ck1').checked = !!(r.rev && r.rev.ck1); $('#ck2').checked = !!(r.rev && r.rev.ck2); $('#ck3').checked = !!(r.rev && r.rev.ck3);
+    $('#revWitness').value = r.rev ? (r.rev.wit || '') : '';
+    $('#revObs').value = r.rev ? (r.rev.obs || '') : '';
+    document.querySelectorAll('#revOpts .opt').forEach(o => o.classList.toggle('sel', o.dataset.v === revVal));
+    $('#review').classList.add('show');
+  }
+  document.querySelectorAll('#revOpts .opt').forEach(o => o.onclick = () => {
+    revVal = o.dataset.v; document.querySelectorAll('#revOpts .opt').forEach(x => x.classList.toggle('sel', x === o));
+  });
+  $('#revSave').onclick = () => {
+    const r = log.find(x => x.num === revNum); if (!r) return;
+    if (!revVal) return toast('Elegí el resultado de la revisión');
+    const obs = $('#revObs').value.trim();
+    if (revVal !== 'SIN NOVEDAD' && obs.length < 5) { $('#revObs').focus(); return toast('Describí lo ocurrido en observaciones'); }
+    r.rev = { res: revVal, obs, wit: $('#revWitness').value.trim(), ck1: $('#ck1').checked, ck2: $('#ck2').checked, ck3: $('#ck3').checked,
+              closed: new Date().toISOString() };
+    saveLog(); $('#review').classList.remove('show'); refreshHome();
+    if (!$('#history').classList.contains('show')) toast(revVal === 'SIN NOVEDAD' ? 'Control cerrado sin novedad' : 'Registrado. Avisá al encargado del depósito');
+    else renderHistory();
+  };
+  $('#revActa').onclick = () => { const r = log.find(x => x.num === revNum); if (r) downloadActa(r); };
+
+  // ---------- acta PDF (generador propio, sin librerías) ----------
+  function pdfStr(s){
+    // texto a WinAnsi (latin-1) y escape de caracteres especiales de PDF
+    s = String(s ?? '').replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...');
+    let o = '';
+    for (const ch of s){ const c = ch.charCodeAt(0); o += c < 256 ? ch : '?'; }
+    return o.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)').replace(/[\r\n\t]/g, ' ');
+  }
+  function buildActaPdf(r){
+    const W = 595.28, H = 841.89, M = 40, CWd = W - 2 * M; let ops = [];
+    const Y = y => (H - y).toFixed(2);
+    const T = (x, y, s, txt, b = false, g = 0) => ops.push(`BT /${b ? 'F2' : 'F1'} ${s} Tf ${g} g ${x.toFixed(2)} ${Y(y)} Td (${pdfStr(txt)}) Tj ET`);
+    const L = (x1, y1, x2, y2, w = .6, g = 0) => ops.push(`${g} G ${w} w ${x1.toFixed(2)} ${Y(y1)} m ${x2.toFixed(2)} ${Y(y2)} l S`);
+    const R = (x, y, w, h, fill = null, lw = .6) => ops.push(fill !== null ? `${fill} g ${x.toFixed(2)} ${Y(y + h)} ${w.toFixed(2)} ${h.toFixed(2)} re f 0 g`
+                                                                          : `0 G ${lw} w ${x.toFixed(2)} ${Y(y + h)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+    const wrap = (txt, size, maxW) => { const out = []; let line = '';
+      for (const w of String(txt).split(/\s+/)) { const t = line ? line + ' ' + w : w;
+        if (t.length * size * .5 > maxW && line) { out.push(line); line = w; } else line = t; }
+      if (line) out.push(line); return out; };
+    const box = (x, y, chk) => { R(x, y - 8, 9, 9); if (chk) T(x + 1.6, y - .5, 9, 'X', true); };
+    const sec = (y, t) => { R(M, y, CWd, 15, .88); T(M + 6, y + 11, 8.5, t, true); return y + 22; };
+    const d = new Date(r.ts), v = r.rev || {};
+
+    // encabezado
+    T(M, 52, 16, 'ACTA DE CONTROL DE PERTENENCIAS', true);
+    T(M, 68, 8.5, 'Control aleatorio de salida del personal. Resultado del sorteo ROJO.', false, .35);
+    const nTxt = 'Control N\u00ba ' + (r.blank ? '____________________' : r.num); T(W - M - nTxt.length * 11 * .55, 52, 11, nTxt, true);
+    L(M, 78, W - M, 78, 1.2);
+
+    // 1. datos
+    let y = sec(88, '1. DATOS DEL CONTROL');
+    const half = CWd / 2, rh = 25;
+    const cell = (x, yy, w, lab, val) => { R(x, yy, w, rh); T(x + 5, yy + 8.5, 6.5, lab.toUpperCase(), false, .4); if (val) T(x + 5, yy + 20, 10, val, true); };
+    cell(M, y, half, 'Sede', r.sede); cell(M + half, y, half, 'Fecha', r.blank ? '' : dmy(d)); y += rh;
+    cell(M, y, half, 'Hora del sorteo', r.blank ? '' : hms(d)); cell(M + half, y, half, 'Hora de inicio y fin de la revisión', ''); y += rh;
+    cell(M, y, half, 'DNI del operario', r.leg); cell(M + half, y, half, 'Apellido y nombre del operario', ''); y += rh;
+    cell(M, y, half, 'Guardia a cargo', r.guard); cell(M + half, y, half, 'Encargado del depósito informado', ''); y += rh + 10;
+
+    // 2. condiciones
+    y = sec(y, '2. CONDICIONES DE LA REVISIÓN');
+    [['Se realizó en la sala designada, frente a la cámara de seguridad.', v.ck1],
+     ['El propio operario vació su mochila, bolso y bolsillos de la ropa exterior.', v.ck2],
+     ['El guardia no tuvo contacto físico con la persona.', v.ck2],
+     ['Si la persona es mujer, la revisión la hizo personal femenino.', v.ck3]].forEach(([t, c]) => { box(M + 4, y + 6, c); T(M + 20, y + 6, 9, t); y += 15; });
+    y += 6;
+
+    // 3. testigo
+    y = sec(y, '3. TESTIGO');
+    const hasW = !!v.wit;
+    box(M + 4, y + 6, v.res && !hasW); T(M + 18, y + 6, 9, 'No hubo');
+    box(M + 90, y + 6, false); T(M + 104, y + 6, 9, 'Lo pidió el encargado');
+    box(M + 230, y + 6, false); T(M + 244, y + 6, 9, 'Lo pidió el operario');
+    y += 20;
+    T(M + 4, y + 6, 9, 'Nombre'); if (hasW) T(M + 46, y + 4, 10, v.wit, true); L(M + 44, y + 8, M + 330, y + 8, .5, .5);
+    T(M + 345, y + 6, 9, 'DNI'); L(M + 368, y + 8, W - M, y + 8, .5, .5); y += 20;
+
+    // 4. resultado
+    y = sec(y, '4. RESULTADO DE LA REVISIÓN');
+    box(M + 4, y + 6, v.res === 'SIN NOVEDAD'); T(M + 18, y + 6, 9.5, 'Sin novedad', true);
+    box(M + 130, y + 6, v.res === 'HALLAZGO'); T(M + 144, y + 6, 9.5, 'Hallazgo', true);
+    box(M + 240, y + 6, v.res === 'SE NEGÓ'); T(M + 254, y + 6, 9.5, 'Se negó a la revisión', true);
+    y += 20;
+
+    // 5. hallazgo
+    y = sec(y, '5. DETALLE DEL HALLAZGO (si corresponde)');
+    const cols = [['Producto', 235], ['Lote', 100], ['Vencimiento', 90], ['Cantidad', CWd - 425]];
+    let x = M; cols.forEach(([c, w]) => { R(x, y, w, 16, .95); R(x, y, w, 16); T(x + 4, y + 11, 7.5, c, true); x += w; }); y += 16;
+    for (let i = 0; i < 3; i++){ x = M; cols.forEach(([, w]) => { R(x, y, w, 18); x += w; }); y += 18; }
+    y += 10;
+
+    // 6. observaciones
+    y = sec(y, '6. OBSERVACIONES');
+    const obs = v.obs ? wrap(v.obs, 9.5, CWd - 10).slice(0, 3) : [];
+    for (let i = 0; i < 3; i++){ if (obs[i]) T(M + 4, y + 10, 9.5, obs[i]); L(M, y + 14, W - M, y + 14, .4, .6); y += 17; }
+    y += 6;
+
+    // 7. manifestación del operario
+    y = sec(y, '7. MANIFESTACIÓN DEL OPERARIO (opcional)');
+    for (let i = 0; i < 2; i++){ L(M, y + 14, W - M, y + 14, .4, .6); y += 17; }
+    y += 10;
+
+    // 8. firmas
+    y = sec(y, '8. FIRMAS');
+    const sw = CWd / 4;
+    ['Guardia', 'Operario', 'Testigo', 'Encargado del depósito'].forEach((t, i) => {
+      const sx = M + i * sw; R(sx, y, sw, 82);
+      L(sx + 10, y + 38, sx + sw - 10, y + 38, .6);
+      T(sx + 10, y + 50, 8.5, t, true);
+      T(sx + 10, y + 64, 7, 'Aclaración', false, .4); L(sx + 52, y + 65, sx + sw - 10, y + 65, .4, .6);
+      T(sx + 10, y + 77, 7, 'DNI', false, .4); L(sx + 28, y + 78, sx + sw - 10, y + 78, .4, .6);
+    });
+    y += 94;
+
+    // pie
+    const gen = new Date();
+    wrap((r.blank ? 'Acta en blanco de reserva, para usar si no se puede imprimir desde la app. Copiar el número de control de la pantalla.' : `Acta generada por la app Control aleatorio de salida el ${dmy(gen)} a las ${hms(gen)}.`) + ` La grabación de las cámaras queda vinculada a este número de control. ` +
+         'El operario puede pedir copia de esta acta. Ante una negativa no se obliga a la revisión ni se retiene a la persona.', 7, CWd)
+      .forEach(l => { T(M, y, 7, l, false, .4); y += 9; });
+
+    // ensamblado del archivo PDF
+    const content = ops.join('\n');
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+      `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+      `<< /Title (${pdfStr('Acta de control ' + r.num)}) /Producer (Control aleatorio de salida) >>`
+    ];
+    let pdf = '%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n'; const off = [];
+    objs.forEach((o, i) => { off.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    const bytes = new Uint8Array(pdf.length); for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 255;
+    return bytes;
+  }
+  async function downloadActa(r){
+    const name = `acta_${r.num}.pdf`;
+    const blob = new Blob([buildActaPdf(r)], { type: 'application/pdf' });
+    try {
+      const file = new File([blob], name, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        await navigator.share({ files: [file], title: 'Acta ' + r.num }); return;
+      }
+    } catch(e){ if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('Acta descargada');
+  }
+  window.__acta = r => buildActaPdf(r);
+
+  $('#pendingBtn').onclick =() => { const p = log.filter(r => r.res === 'ROJO' && !r.rev); if (p.length) openReview(p[0].num); };
+
+  // ---------- historial ----------
+  function renderDays(){
+    const days = [...new Set(log.filter(r => r.sede === cfg.sede).map(r => r.day))].sort().reverse();
+    const t = dayKey(new Date()); if (!days.includes(t)) days.unshift(t);
+    $('#daySel').innerHTML = days.map(d => { const [y,m,dd] = d.split('-'); return `<option value="${d}">${dd}/${m}/${y}${d === t ? ' (hoy)' : ''}</option>`; }).join('');
+  }
+  function rowsOf(day){ return log.filter(r => r.day === day && r.sede === cfg.sede); }
+  function renderHistory(){
+    const day = $('#daySel').value, rows = rowsOf(day);
+    const red = rows.filter(r => r.res === 'ROJO'), pend = red.filter(r => !r.rev), hall = red.filter(r => r.rev && r.rev.res !== 'SIN NOVEDAD');
+    $('#daySummary').innerHTML = `<div><b>${rows.length}</b><span>Total</span></div><div><b>${rows.length - red.length}</b><span>Verdes</span></div>` +
+      `<div><b style="color:#ff8a8a">${red.length}</b><span>Rojos</span></div><div><b style="color:var(--amber)">${hall.length}</b><span>Hallazgos</span></div>`;
+    if (!rows.length) { $('#dayList').innerHTML = '<div class="empty">Sin controles registrados ese día.</div>'; return; }
+    $('#dayList').innerHTML = rows.slice().reverse().map(r => {
+      const d = new Date(r.ts), isR = r.res === 'ROJO';
+      let tag = '<span class="tag ok">Verde</span>';
+      if (isR) tag = !r.rev ? '<span class="tag pend">Sin cerrar</span>' : r.rev.res === 'SIN NOVEDAD' ? '<span class="tag ok">Sin novedad</span>' : `<span class="tag bad">${esc(r.rev.res === 'HALLAZGO' ? 'Hallazgo' : 'Se negó')}</span>`;
+      return `<div class="row${isR ? ' clk' : ''}" data-num="${esc(r.num)}"><div class="c ${isR ? 'r' : 'g'}"></div>` +
+        `<div><b>${hms(d)} · Nº ${esc(r.num.slice(-3))}</b><span>DNI ${esc(r.leg)} ·${esc(r.guard)}</span></div>${tag}</div>`;
+    }).join('');
+    document.querySelectorAll('#dayList .row.clk').forEach(el => el.onclick = () => openReview(el.dataset.num));
+  }
+  $('#btnHistory').onclick = () => { renderDays(); renderHistory(); $('#history').classList.add('show'); };
+  $('#daySel').onchange = renderHistory;
+
+  function csvCell(v){ v = String(v ?? ''); return /[";\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; }
+  $('#btnCsv').onclick = () => {
+    const day = $('#daySel').value, rows = rowsOf(day);
+    if (!rows.length) return toast('No hay registros ese día');
+    const head = ['Nro control','Fecha','Hora','Sede','Guardia','DNI operario','Resultado','Prob. rojo %','Revisión','Testigo','Sala y cámara','Sin contacto físico','Personal mismo sexo','Observaciones','Hora cierre'];
+    const lines = [head.join(';')].concat(rows.map(r => { const d = new Date(r.ts), v = r.rev || {};
+      return [r.num, dmy(d), hms(d), SEDES[r.sede], r.guard, r.leg, r.res, r.prob, r.res === 'ROJO' ? (v.res || 'PENDIENTE') : '',
+        v.wit || '', v.res ? (v.ck1 ? 'SI' : 'NO') : '', v.res ? (v.ck2 ? 'SI' : 'NO') : '', v.res ? (v.ck3 ? 'SI' : 'NO') : '',
+        v.obs || '', v.closed ? hms(new Date(v.closed)) : ''].map(csvCell).join(';'); }));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `control_salida_${sedeCode(cfg.sede)}_${day}.csv`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+  $('#btnShare').onclick = async () => {
+    const day = $('#daySel').value, rows = rowsOf(day), [y,m,d] = day.split('-');
+    const red = rows.filter(r => r.res === 'ROJO');
+    let txt = `Control aleatorio de salida · ${SEDES[cfg.sede]} · ${d}/${m}/${y}\n` +
+      `Total ${rows.length} · Verdes ${rows.length - red.length} · Rojos ${red.length}\n`;
+    red.forEach(r => { const v = r.rev; txt += `\n${hms(new Date(r.ts))} Nº ${r.num.slice(-3)} · DNI ${r.leg} · ${v ? v.res : 'SIN CERRAR'}${v && v.obs ? ' · ' + v.obs : ''}`; });
+    txt += `\n\nGuardia ${cfg.guard}`;
+    try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast('Resumen copiado'); } }
+    catch(e){ try { await navigator.clipboard.writeText(txt); toast('Resumen copiado'); } catch(_){} }
+  };
+
+  // ---------- PIN y ajustes ----------
+  let pinBuf = '', pinOk = null;
+  function askPin(cb){
+    pinBuf = ''; pinOk = cb; $('#pinMsg').textContent = 'Ingresá el PIN del Coordinador de Guardias'; dots();
+    $('#pin').classList.add('show');
+  }
+  function dots(){ document.querySelectorAll('#pinDots i').forEach((d, i) => d.classList.toggle('on', i < pinBuf.length)); }
+  $('#pinPad').innerHTML = ['1','2','3','4','5','6','7','8','9','Guardia','0','⌫'].map(k => `<button data-k="${k}"${k==='Guardia'?' style="font-size:14px"':''}>${k}</button>`).join('');
+  $('#pinPad').onclick = e => {
+    const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+    if (k === 'Guardia'){ $('#pin').classList.remove('show'); openSettings(false); return; }
+    if (k === '⌫') pinBuf = pinBuf.slice(0, -1); else if (pinBuf.length < 4) pinBuf += k;
+    dots();
+    if (pinBuf.length === 4){
+      if (pinBuf === cfg.pin){ $('#pin').classList.remove('show'); const cb = pinOk; pinOk = null; cb && cb(); }
+      else { $('#pinMsg').textContent = 'PIN incorrecto'; vib(200); pinBuf = ''; setTimeout(dots, 150); }
+    }
+  };
+  function openSettings(sup){
+    supervisor = sup;
+    $('#sSede').value = cfg.sede; $('#sGuard').value = cfg.guard; $('#sProb').value = cfg.prob; $('#sProbOut').textContent = cfg.prob + ' %';
+    $('#sSound').checked = cfg.sound; $('#sPin').value = '';
+    ['#supBlock','#supPin','#supDel'].forEach(s => $(s).style.display = sup ? '' : 'none');
+    $('#sSede').disabled = !sup;
+    $('#supNote').textContent = sup ? 'Modo supervisor. Los cambios de probabilidad quedan grabados en cada control.' :
+      'Modo guardia. Para cambiar sede, probabilidad o PIN tocá "Ajustes de supervisor".';
+    let b = $('#btnSup');
+    if (!sup && !b){ b = document.createElement('button'); b.id = 'btnSup'; b.className = 'btn sec'; b.textContent = 'Ajustes de supervisor';
+      b.onclick = () => { $('#settings').classList.remove('show'); askPin(() => openSettings(true)); }; $('#settings .foot').prepend(b); }
+    if (b) b.style.display = sup ? 'none' : '';
+    $('#settings').classList.add('show');
+  }
+  $('#btnSettings').onclick = () => openSettings(false);
+  $('#sProb').oninput = e => $('#sProbOut').textContent = e.target.value + ' %';
+  $('#sSave').onclick = () => {
+    cfg.guard = $('#sGuard').value.trim(); cfg.sound = $('#sSound').checked;
+    if (supervisor){
+      cfg.sede = $('#sSede').value.trim() || 'Depósito'; cfg.prob = +$('#sProb').value;      const np = $('#sPin').value.trim();
+      if (np){ if (!/^\d{4}$/.test(np)) return toast('El PIN debe tener 4 números'); cfg.pin = np; }
+    }
+    saveCfg(); drawWheel(); refreshHome(); $('#settings').classList.remove('show'); toast('Ajustes guardados');
+  };
+  $('#btnWipe').onclick = () => {
+    const lim = new Date(); lim.setDate(lim.getDate() - 90); const k = dayKey(lim);
+    const old = log.filter(r => r.day < k).length;
+    const choice = prompt(`Escribí OLD para borrar los ${old} registros de más de 90 días, o TODO para borrar todo el historial (${log.length}).`);
+    if (choice === 'OLD'){ log = log.filter(r => r.day >= k); saveLog(); toast('Registros viejos borrados'); }
+    else if (choice === 'TODO'){ log = []; saveLog(); toast('Historial borrado'); }
+    refreshHome();
+  };
+
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('show'));
+  $('#btnSpin').onclick = spin;
+  $('#legajo').addEventListener('keydown', e => { if (e.key === 'Enter') spin(); });
+
+  // pantalla siempre encendida mientras la app está abierta
+  let lock = null;
+  async function keepAwake(){ try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch(e){} }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); refreshHome(); } });
+  keepAwake();
+
+  drawWheel(); refreshHome();
+  if (!cfg.guard) setTimeout(() => openSettings(false), 300);
+  window.__app = { get cfg(){ return cfg; }, get log(){ return log; } };
+})();
+</script>
+</body>
+</html>
